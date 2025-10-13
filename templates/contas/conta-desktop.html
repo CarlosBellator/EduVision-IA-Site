@@ -135,7 +135,7 @@
           // Limpa o preview e mensagens
           document.getElementById('preview-container').style.display = 'none'
           document.getElementById('photoInput').value = ''
-          hideMessage()
+          hidePhotoMessage()
         }
         
         // Função para mostrar mensagens no modal
@@ -151,7 +151,7 @@
           if (type === 'success') {
             messageContainer.className = `alert alert-slim alert-${type}`
             setTimeout(() => {
-              hideMessage()
+              hidePhotoMessage()
             }, 3000)
           }
         }
@@ -161,20 +161,12 @@
           document.getElementById('message-container').style.display = 'none'
         }
         
-        // Fechar modal clicando fora dele
-        window.onclick = function (event) {
-          const modal = document.getElementById('photoModal')
-          if (event.target === modal) {
-            closePhotoModal()
-          }
-        }
-        
         // Preview da imagem selecionada
         document.getElementById('photoInput').addEventListener('change', function (event) {
           const file = event.target.files[0]
           if (file) {
             // Limpar mensagens anteriores
-            hideMessage()
+            hidePhotoMessage()
         
             // Verificar se é uma imagem
             if (!file.type.startsWith('image/')) {
@@ -389,20 +381,25 @@
           }
         }
         
-        // Função para esconder mensagens
-        function hideMessage() {
-          document.getElementById('message-container').style.display = 'none'
+        // Função para esconder mensagens do modal de foto
+        function hidePhotoMessage() {
+          document.getElementById('photo-message-container').style.display = 'none'
         }
 
-        // Função para esconder mensagens de senha
+        // Função para esconder mensagens do modal de senha
         function hidePasswordMessage() {
           document.getElementById('password-message-container').style.display = 'none'
         }
-        
-        // Fechar modal clicando fora dele
+        // Fechar modais clicando fora deles
         window.onclick = function (event) {
-          const modal = document.getElementById('passwordModal')
-          if (event.target === modal) {
+          const photoModal = document.getElementById('photoModal')
+          const passwordModal = document.getElementById('passwordModal')
+          
+          if (event.target === photoModal) {
+            closePhotoModal()
+          }
+          
+          if (event.target === passwordModal) {
             closePasswordModal()
           }
         }
