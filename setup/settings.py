@@ -27,7 +27,21 @@ SECRET_KEY = 'django-insecure-aeoyl7ay@%6&9pkad+*s@b13^0qwhwo8wws#c(@=-@(hbhogp@
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False
 
-ALLOWED_HOSTS = ['.vercel.app', 'localhost', '127.0.0.1','www.eduvision-ia.com.br']
+ALLOWED_HOSTS = [
+    '.vercel.app',
+    'localhost',
+    '127.0.0.1',
+    'www.eduvision-ia.com.br',
+    'eduvision-ia.com.br',
+    '.eduvision-ia.com.br',
+    'testserver',
+]
+
+# Configuração para identificar requisições HTTPS via proxies reversos (ex: Vercel)
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+# Código de verificação do Google Search Console (pode ser definido via .env)
+GOOGLE_SITE_VERIFICATION = os.environ.get('GOOGLE_SITE_VERIFICATION', '')
 
 
 # Application definition
@@ -69,6 +83,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'setup.context_processors.seo_context',
             ],
         },
     },

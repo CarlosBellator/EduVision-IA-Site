@@ -1,11 +1,15 @@
 {% extends 'base.html' %}
 {% load static %}
+
+{% block title %}EduVision IA | Conversão de Gráficos em Modelos 3D Táteis com IA{% endblock %}
+{% block meta_description %}Plataforma online com Inteligência Artificial para converter gráficos didáticos em modelos 3D táteis com Braille para impressão 3D e ensino inclusivo.{% endblock %}
+
 {% block content %}
 {% csrf_token %}
 <body class="body-mobile">
     <header class="header-mobile">
         <a href="{% url 'conta' %}">
-            <div class="profile-icon-mobile"> <img src="{{ user_profile.foto_perfil.url }}" alt=""></div>
+            <div class="profile-icon-mobile"> <img src="{{ user_profile.foto_perfil.url }}" alt="Foto de perfil"></div>
         </a>
         <h1>EduVision IA</h1>
     </header>
