@@ -1,11 +1,15 @@
 {% extends 'base.html' %}
 {% load static %}
+
+{% block title %}Login | EduVision IA - Conversão de Gráficos em Modelos 3D Táteis{% endblock %}
+{% block meta_description %}Faça login na plataforma EduVision IA para converter gráficos de física em modelos 3D táteis com Braille para impressão 3D.{% endblock %}
+
 {% block content %}
 <body class="body">
     <header class="header">
         <h1>EduVision IA</h1>
     </header>
-    <div class="form-section">
+    <main class="form-section">
         <h2>Login</h2>
         <form method="post" class="form">
             {% csrf_token %}
@@ -22,6 +26,5 @@
             <button type="submit">Entrar</button>
         </form>        
         <p>Não tem uma conta? <a href="{% url 'cadastro' %}">Cadastre-se</a></p>    
-    </div>
-</main>
+    </main>
 {% endblock %}
