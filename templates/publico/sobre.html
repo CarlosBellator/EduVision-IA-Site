@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Sobre o EduVision IA: equipe e pesquisa{% endblock %}
+{% block meta_description %}Conheça o EduVision IA, projeto de Anápolis (GO) que une inteligência artificial e impressão 3D para criar gráficos táteis no ensino de Física.{% endblock %}
+{% block body_class %}publico{% endblock %}
+{% block content %}
+{% include 'partials/_topo-publico.html' %}
+<main class="publico-main">
+    <h1>Sobre o EduVision IA</h1>
+    <p>O EduVision IA é um projeto de tecnologia assistiva que une inteligência artificial e impressão 3D para apoiar estudantes cegos e com baixa visão no estudo de cinemática.</p>
+    <h2>A pesquisa</h2>
+    <p>O projeto foi apresentado em 2025 como trabalho de conclusão do curso técnico em Desenvolvimento de Sistemas da Escola SESI Jaiara, extensão SENAI Roberto Mange, em Anápolis (GO), com o título <cite>Impressão 3D para criação de gráficos táteis no estudo de cinemática: os desafios em garantir um ensino inclusivo e o papel da tecnologia na acessibilidade</cite>.</p>
+    <p>O trabalho combinou pesquisa bibliográfica, desenvolvimento da plataforma e testes de impressão. Os testes levaram a ajustes de temperatura, tamanho, fixação e calibragem, com base também no retorno de alunos e professores que experimentaram o modelo.</p>
+    <h2>A tecnologia</h2>
+    <p>Um modelo de aprendizado de máquina localiza os gráficos na imagem. Em seguida, o Gemini, do Google, interpreta os dados do gráfico selecionado. O site, feito em Python com Django, usa esses dados para gerar o modelo 3D em Braille.</p>
+    <h2>Equipe</h2>
+    <ul>
+        <li>Arthur Lindolfo</li>
+        <li><a href="https://linkedin.com/in/carlos-bellator/" rel="author">Carlos Eduardo Dias Carneiro</a></li>
+        <li>Pedro Miguel Moreira Loures</li>
+    </ul>
+    <h2>Código aberto à consulta</h2>
+    <p>O código está no GitHub: <a href="https://github.com/CarlosBellator/EduVision-IA-Site">site</a> e <a href="https://github.com/CarlosBellator/EduVision-IA">projeto de IA</a>.</p>
+</main>
+{% include 'partials/_rodape-publico.html' %}
+{% endblock %}

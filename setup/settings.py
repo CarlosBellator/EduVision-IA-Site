@@ -40,6 +40,9 @@ ALLOWED_HOSTS = [
 # Configuração para identificar requisições HTTPS via proxies reversos (ex: Vercel)
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
+# Endereço oficial: usado em canonical, sitemap e dados estruturados
+SITE_URL = os.environ.get('SITE_URL', 'https://www.eduvision-ia.com.br')
+
 # Código de verificação do Google Search Console (pode ser definido via .env)
 GOOGLE_SITE_VERIFICATION = os.environ.get('GOOGLE_SITE_VERIFICATION', '')
 
@@ -188,7 +191,7 @@ MEDIA_ROOT = os.path.join(str(BASE_DIR), 'media')
 MEDIA_URL = '/media/'
 
 LOGIN_URL = '/login/'
-LOGIN_REDIRECT_URL = '/'
+LOGIN_REDIRECT_URL = 'home'
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
