@@ -1547,3 +1547,22 @@ a {
         font-size: 0.9rem;
     }
 }
+
+
+/* Páginas públicas */
+.publico { margin: 0; background: #F4F6FC; color: #1E1E1E; font-family: "Inter", sans-serif; line-height: 1.6; }
+.publico-topo { background: #4A5A88; padding: 16px max(20px, calc((100% - 820px) / 2)); display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; align-items: center; }
+.publico-topo a { color: #fff; }
+.publico-topo nav { display: flex; gap: 20px; }
+.publico-marca { font: 28px "Anta", sans-serif; text-decoration: none; }
+.publico-main { max-width: 820px; margin: 0 auto; padding: 24px 20px; }
+.publico-main h1 { font: 2.2rem/1.2 "Anta", sans-serif; }
+.publico-main h2 { margin-top: 2em; }
+.publico-main a { color: #33447A; }
+.publico-main figure { margin: 24px 0; }
+.publico-main img { width: 100%; height: auto; border-radius: 12px; }
+.publico-main figcaption { font-size: .9rem; color: #4a4a4a; }
+.publico-main a.publico-botao { display: inline-block; background: #4A5A88; color: #fff; padding: 12px 24px; border-radius: 10px; text-decoration: none; margin-right: 12px; }
+.publico a:focus-visible { outline: 3px solid #E08A00; outline-offset: 2px; }
+.publico-rodape { text-align: center; padding: 24px 20px; }
+.publico-rodape a { color: #33447A; }

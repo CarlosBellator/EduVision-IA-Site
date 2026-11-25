@@ -1,4 +1,5 @@
 import uuid
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 from django.http import JsonResponse, FileResponse, Http404, HttpResponse
@@ -24,10 +25,7 @@ def robots_txt(request):
     """
     Instruções para os robôs de busca (Googlebot e outros).
     """
-    host = request.get_host()
-    is_secure = request.is_secure() or request.headers.get('x-forwarded-proto') == 'https'
-    scheme = 'https' if is_secure else request.scheme
-    base_url = f"{scheme}://{host}"
+    base_url = settings.SITE_URL
 
     content = f"""User-agent: *
 Allow: /
@@ -35,6 +33,7 @@ Allow: /login/
 Allow: /cadastro/
 Disallow: /admin/
 Disallow: /conta/
+Disallow: /app/
 Disallow: /process_graph_request/
 Disallow: /upload/
 Disallow: /generate_graph/
@@ -49,10 +48,7 @@ def sitemap_xml(request):
     """
     Mapa do site XML para indexação pelo Google Search Console.
     """
-    host = request.get_host()
-    is_secure = request.is_secure() or request.headers.get('x-forwarded-proto') == 'https'
-    scheme = 'https' if is_secure else request.scheme
-    base_url = f"{scheme}://{host}"
+    base_url = settings.SITE_URL
 
     xml_content = f"""<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
@@ -63,6 +59,11 @@ def sitemap_xml(request):
         <loc>{base_url}/</loc>
         <changefreq>weekly</changefreq>
         <priority>1.0</priority>
+    </url>
+    <url>
+        <loc>{base_url}/sobre/</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
     </url>
     <url>
         <loc>{base_url}/login/</loc>
@@ -76,6 +77,16 @@ def sitemap_xml(request):
     </url>
 </urlset>"""
     return HttpResponse(xml_content.strip(), content_type="application/xml; charset=utf-8")
+
+
+def inicio(request):
+    if request.user.is_authenticated:
+        return redirect('home')
+    return render(request, 'publico/inicio.html')
+
+
+def sobre(request):
+    return render(request, 'publico/sobre.html')
 
 
 # Create your views here.

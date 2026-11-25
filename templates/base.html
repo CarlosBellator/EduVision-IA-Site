@@ -11,8 +11,7 @@
     
     <!-- Meta Tags Essenciais para o Google (SEO) -->
     <meta name="description" content="{% block meta_description %}Plataforma de Inteligência Artificial para análise e conversão de gráficos em modelos 3D táteis (STL) com escrita em Braille, promovendo inclusão e acessibilidade para pessoas com deficiência visual.{% endblock %}">
-    <meta name="keywords" content="{% block meta_keywords %}Carlos Eduardo Dias Carneiro, Carlos Carneiro, EduVision IA, acessibilidade visual, gráficos táteis 3D, modelos 3D STL, impressão 3D, inclusão escolar, deficientes visuais, física acessível, gráficos em braille, inteligência artificial educação, cinemática tátil{% endblock %}">
-    <meta name="author" content="Carlos Eduardo Dias Carneiro, Pedro Loures">
+    <meta name="author" content="Arthur Lindolfo, Carlos Eduardo Dias Carneiro, Pedro Miguel Moreira Loures">
     <meta name="publisher" content="EduVision IA">
     <meta name="application-name" content="EduVision IA">
     <meta name="robots" content="{% block meta_robots %}index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1{% endblock %}">
@@ -36,56 +35,29 @@
     <meta property="og:description" content="{% block og_description %}Transforme gráficos didáticos de cinemática e física em modelos 3D táteis com Braille para impressão 3D, auxiliando no aprendizado de pessoas cegas e com baixa visão.{% endblock %}">
     <meta property="og:url" content="{% block og_url %}{{ CANONICAL_URL|default:request.build_absolute_uri }}{% endblock %}">
     <meta property="og:image" content="{% block og_image %}{{ SITE_URL }}{% static 'images/favicon.png' %}{% endblock %}">
-    <meta property="og:image:alt" content="Logotipo EduVision IA">
+    <meta property="og:image:alt" content="{% block og_image_alt %}Logotipo EduVision IA{% endblock %}">
 
     <!-- Twitter Cards -->
-    <meta name="twitter:card" content="summary">
+    <meta name="twitter:card" content="{% block twitter_card %}summary{% endblock %}">
     <meta name="twitter:title" content="{% block twitter_title %}EduVision IA | Modelos 3D Táteis com IA{% endblock %}">
     <meta name="twitter:description" content="{% block twitter_description %}Conversão inteligente de gráficos em modelos 3D táteis com Braille para inclusão escolar.{% endblock %}">
     <meta name="twitter:image" content="{% block twitter_image %}{{ SITE_URL }}{% static 'images/favicon.png' %}{% endblock %}">
 
     <!-- Favicon e Ícones -->
-    <link rel="icon" type="image/x-icon" href="{% static 'images/favicon.png' %}">
-    <link rel="apple-touch-icon" href="{% static 'images/favicon.png' %}">
+    <link rel="icon" type="image/png" sizes="192x192" href="{% static 'images/icone-192.png' %}">
+    <link rel="apple-touch-icon" href="{% static 'images/icone-192.png' %}">
     
     <!-- Folha de Estilos -->
     <link rel="stylesheet" href="{% static 'styles/style.css' %}">
 
     <!-- Dados Estruturados Schema.org (JSON-LD) para o Google -->
     <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "WebApplication",
-      "name": "EduVision IA",
-      "alternateName": "EduVision",
-      "url": "{{ SITE_URL|default:'https://www.eduvision-ia.com.br' }}",
-      "description": "Plataforma de Inteligência Artificial para análise e conversão de gráficos em modelos 3D táteis com Braille para estudantes com deficiência visual.",
-      "applicationCategory": "EducationalApplication",
-      "operatingSystem": "All",
-      "inLanguage": "pt-BR",
-      "offers": {
-        "@type": "Offer",
-        "price": "0",
-        "priceCurrency": "BRL"
-      },
-      "author": [
-        {
-          "@type": "Person",
-          "name": "Carlos Eduardo Dias Carneiro",
-          "alternateName": "Carlos Carneiro",
-          "url": "https://linkedin.com/in/carlos-bellator/"
-        },
-        {
-          "@type": "Person",
-          "name": "Pedro Loures"
-        }
-      ],
-      "creator": {
-        "@type": "Organization",
-        "name": "EduVision IA",
-        "url": "{{ SITE_URL|default:'https://www.eduvision-ia.com.br' }}"
-      }
-    }
+    {"@context":"https://schema.org","@graph":[
+      {"@type":"WebSite","@id":"{{ SITE_URL }}/#site","name":"EduVision IA","alternateName":["EduVisionIA","eduvision-ia.com.br"],"url":"{{ SITE_URL }}/","inLanguage":"pt-BR","publisher":{"@id":"{{ SITE_URL }}/#org"}},
+      {"@type":"Organization","@id":"{{ SITE_URL }}/#org","name":"EduVision IA","url":"{{ SITE_URL }}/","logo":"{{ SITE_URL }}{% static 'images/icone-192.png' %}","sameAs":["https://github.com/CarlosBellator/EduVision-IA-Site","https://github.com/CarlosBellator/EduVision-IA"]},
+      {"@type":"WebApplication","@id":"{{ SITE_URL }}/#app","name":"EduVision IA","url":"{{ SITE_URL }}/","description":"Plataforma que converte gráficos de cinemática em modelos 3D táteis com Braille para estudantes com deficiência visual.","applicationCategory":"EducationalApplication","operatingSystem":"All","inLanguage":"pt-BR","offers":{"@type":"Offer","price":"0","priceCurrency":"BRL"},"creator":{"@id":"{{ SITE_URL }}/#org"},
+       "author":[{"@type":"Person","name":"Arthur Lindolfo"},{"@type":"Person","name":"Carlos Eduardo Dias Carneiro","alternateName":"Carlos Carneiro","url":"https://linkedin.com/in/carlos-bellator/"},{"@type":"Person","name":"Pedro Miguel Moreira Loures","alternateName":"Pedro Loures"}]}
+    ]}
     </script>
     {% block extra_head %}{% endblock %}
 
@@ -101,7 +73,7 @@
         }
     </script>
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
     {% block content %}
     {% endblock %}
 </body>

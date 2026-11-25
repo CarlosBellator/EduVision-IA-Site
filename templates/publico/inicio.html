@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}EduVision IA: gráficos de física em 3D tátil com Braille{% endblock %}
+{% block meta_description %}O EduVision IA converte gráficos de cinemática em modelos 3D táteis com Braille, prontos para impressão 3D, para estudantes cegos e com baixa visão.{% endblock %}
+{% block og_image %}{{ SITE_URL }}{% static 'images/grafico-tatil-3d.jpg' %}{% endblock %}
+{% block twitter_image %}{{ SITE_URL }}{% static 'images/grafico-tatil-3d.jpg' %}{% endblock %}
+{% block og_image_alt %}Gráfico tátil impresso em 3D com textos em Braille{% endblock %}
+{% block twitter_card %}summary_large_image{% endblock %}
+{% block body_class %}publico{% endblock %}
+{% block content %}
+{% include 'partials/_topo-publico.html' %}
+<main class="publico-main">
+    <h1>EduVision IA: gráficos táteis em 3D com Braille</h1>
+    <p>O EduVision IA é uma plataforma on-line que transforma imagens de gráficos de cinemática em modelos 3D táteis com Braille. O modelo pode ser exportado e impresso em uma impressora 3D, para apoiar o estudo de Física de pessoas cegas e com baixa visão.</p>
+    <p><a class="publico-botao" href="{% url 'cadastro' %}">Criar conta</a> <a href="{% url 'login' %}">Já tenho conta</a></p>
+    <figure>
+        <img src="{% static 'images/grafico-tatil-3d.jpg' %}" width="850" height="496" alt="Gráfico tátil branco impresso em 3D, com grade, linha do gráfico em relevo e textos em Braille">
+        <figcaption>Gráfico tátil impresso durante os testes do projeto.</figcaption>
+    </figure>
+
+    <h2>Como funciona</h2>
+    <ol>
+        <li><strong>Envie a imagem.</strong> Use uma foto ou captura com um ou mais gráficos.</li>
+        <li><strong>Escolha o gráfico.</strong> A inteligência artificial detecta e recorta os gráficos da imagem.</li>
+        <li><strong>Confira os valores.</strong> A ferramenta lê valores e unidades dos eixos. Você pode corrigi-los ou digitá-los diretamente.</li>
+        <li><strong>Gere e exporte o modelo.</strong> O gráfico vira um objeto 3D com relevo e Braille, que você leva para a impressora 3D.</li>
+    </ol>
+    <figure>
+        <img src="{% static 'images/interface-eduvision-ia.jpg' %}" width="849" height="405" loading="lazy" alt="Tela do EduVision IA com histórico, área de envio de foto e campos para unidades e valores dos eixos X e Y">
+        <figcaption>Interface da plataforma, com versões para computador e celular.</figcaption>
+    </figure>
+
+    <h2>Para quem é</h2>
+    <ul>
+        <li>Estudantes cegos ou com baixa visão que estudam Física.</li>
+        <li>Professores que precisam adaptar exercícios com gráficos.</li>
+        <li>Escolas com acesso a uma impressora 3D.</li>
+    </ul>
+
+    <h2>Por que gráficos táteis?</h2>
+    <p>Muitos exercícios de cinemática dependem da leitura visual de um gráfico. Em relevo, a linha, a grade e os eixos podem ser percebidos pelo tato, enquanto o Braille identifica as informações. O objetivo do EduVision IA é automatizar parte do trabalho necessário para produzir esse material.</p>
+
+    <h2>Perguntas frequentes</h2>
+    <h3>Que gráficos a ferramenta atende?</h3>
+    <p>O foco do projeto são gráficos de cinemática, como os de posição e velocidade em função do tempo.</p>
+    <h3>Preciso de uma impressora 3D?</h3>
+    <p>Para gerar e exportar o modelo, não. Para obter a peça física, sim: o arquivo é levado a uma impressora 3D.</p>
+    <h3>A leitura automática pode errar?</h3>
+    <p>Pode. Por isso os valores ficam editáveis. Confira os dados e o modelo antes de imprimir.</p>
+    <h3>Quem criou o EduVision IA?</h3>
+    <p>O projeto nasceu como trabalho de conclusão de curso em Anápolis (GO). <a href="{% url 'sobre' %}">Conheça a equipe e a pesquisa</a>.</p>
+</main>
+{% include 'partials/_rodape-publico.html' %}
+{% endblock %}
