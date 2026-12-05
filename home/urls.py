@@ -1,10 +1,9 @@
 from django.contrib import admin
 from django.urls import path
-from home.views import inicio, sobre, index, process_graph_request, upload_file, generate_graph, download_graph_3d
+from home.views import inicio, index, process_graph_request, upload_file, generate_graph, download_graph_3d
 
 urlpatterns = [
     path('', inicio, name='inicio'),
-    path('sobre/', sobre, name='sobre'),
     path('app/', index, name='home'),
     path('upload/', upload_file, name='upload_file'),
     path('process_graph_request/', process_graph_request, name='process_graph_request'),

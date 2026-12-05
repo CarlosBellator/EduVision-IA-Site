@@ -61,11 +61,6 @@ def sitemap_xml(request):
         <priority>1.0</priority>
     </url>
     <url>
-        <loc>{base_url}/sobre/</loc>
-        <changefreq>monthly</changefreq>
-        <priority>0.8</priority>
-    </url>
-    <url>
         <loc>{base_url}/login/</loc>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
@@ -83,10 +78,6 @@ def inicio(request):
     if request.user.is_authenticated:
         return redirect('home')
     return render(request, 'publico/inicio.html')
-
-
-def sobre(request):
-    return render(request, 'publico/sobre.html')
 
 
 # Create your views here.
