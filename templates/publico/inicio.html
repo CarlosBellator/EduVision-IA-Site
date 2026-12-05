@@ -49,10 +49,10 @@
         <div class="pub-duas-colunas">
             <ol class="pub-passos">
                 <li><strong>Envie a imagem.</strong> Uma foto ou captura da questão com um ou mais gráficos.</li>
-                <li><strong>A IA localiza os gráficos.</strong> Cada gráfico encontrado é recortado da imagem.</li>
+                <li><strong>A IA localiza os gráficos.</strong> Um modelo de visão computacional treinado pela equipe encontra e recorta cada gráfico.</li>
                 <li><strong>Escolha o gráfico.</strong> Quando há alternativas, indique qual deve virar peça.</li>
-                <li><strong>Confira os dados.</strong> Revise valores, sinais, unidades e escalas, e corrija o que for preciso.</li>
-                <li><strong>Exporte o modelo 3D.</strong> O arquivo com relevo e Braille segue para a impressora 3D.</li>
+                <li><strong>A IA lê os valores, e você confere.</strong> Os valores e as unidades dos eixos aparecem em campos editáveis para revisão.</li>
+                <li><strong>Baixe o modelo 3D.</strong> O arquivo STL traz a linha do gráfico em relevo, a grade, os eixos e os números em Braille, pronto para a impressora 3D.</li>
             </ol>
             <figure class="pub-figura">
                 <img src="{% static 'images/deteccao-graficos.jpg' %}" width="636" height="638" loading="lazy" alt="Questão de física com seis gráficos, cada um destacado por um retângulo azul com o rótulo 'grafico' e a confiança da detecção, entre 0,97 e 0,99">
@@ -71,16 +71,17 @@
             <div class="pub-cartao">
                 <h3>O que já foi feito</h3>
                 <ul>
-                    <li>Localização dos gráficos na imagem concluída.</li>
-                    <li>Conjunto de 106 imagens de gráficos de cinemática anotadas.</li>
-                    <li>Interface web com envio, seleção, conferência e exportação.</li>
+                    <li>Modelo próprio de detecção (YOLOv8), treinado com 106 imagens de gráficos de cinemática anotadas.</li>
+                    <li>Leitura de valores e unidades, feita por enquanto com o Google Gemini.</li>
+                    <li>Geração automática do modelo STL, com relevo e números em Braille.</li>
+                    <li>Plataforma web para computador e celular.</li>
                     <li>Testes de impressão com ajustes de temperatura, fixação, escala e calibração.</li>
                 </ul>
             </div>
             <div class="pub-cartao">
                 <h3>O que ainda falta</h3>
                 <ul>
-                    <li>Concluir a leitura automática de valores e unidades. Por enquanto, a conferência manual é essencial.</li>
+                    <li>Concluir um modelo próprio para ler valores e unidades, no lugar do Gemini.</li>
                     <li>Medir a precisão do reconhecimento com mais imagens.</li>
                     <li>Avaliar a leitura das peças com estudantes cegos e com baixa visão.</li>
                     <li>Verificar a acessibilidade da própria interface.</li>
@@ -106,11 +107,15 @@
             </details>
             <details>
                 <summary>A leitura automática pode errar?</summary>
-                <p>Pode, e a precisão ainda não foi medida. Por isso todos os valores ficam editáveis. Confira os dados e a prévia antes de imprimir.</p>
+                <p>Pode, e a precisão ainda não foi medida. Por isso os valores ficam editáveis. Confira os dados antes de gerar e imprimir a peça.</p>
             </details>
             <details>
                 <summary>A peça já foi testada com estudantes cegos?</summary>
                 <p>Ainda não de forma sistemática. Os protótipos foram ajustados a partir de comentários informais de alunos e professores. A avaliação com estudantes é uma das próximas etapas.</p>
+            </details>
+            <details>
+                <summary>Que tecnologias o EduVision IA usa?</summary>
+                <p>O site é feito em Python com Django. A detecção dos gráficos usa um modelo YOLOv8 treinado pela equipe, a leitura dos valores usa o Google Gemini e o modelo 3D é montado com a biblioteca Trimesh. O código é aberto: veja o <a href="https://github.com/CarlosBellator/EduVision-IA">sistema de análise</a> e o <a href="https://github.com/CarlosBellator/EduVision-IA-Site">site</a> no GitHub.</p>
             </details>
             <details>
                 <summary>Quem desenvolve o EduVision IA?</summary>
