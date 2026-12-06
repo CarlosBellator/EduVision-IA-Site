@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
+{% block body_class %}body{% endblock %}
 {% block content %}
-  <body class="body">
     {% csrf_token %}
     <header class="header">
       <a href="{% url 'home' %}"><h1>EduVision IA</h1></a>
@@ -405,5 +405,4 @@
         }
       </script>
     </main>
-  </body>
 {% endblock %}

@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}EduVision IA: gráficos táteis de cinemática com Braille para impressão 3D{% endblock %}
+{% block meta_description %}O EduVision IA apoia a preparação de gráficos táteis de cinemática: localiza o gráfico na imagem, permite conferir valores e unidades e prepara um modelo 3D com Braille para impressão.{% endblock %}
+{% block og_image %}{{ SITE_URL }}{% static 'images/grafico-tatil-3d.jpg' %}{% endblock %}
+{% block twitter_image %}{{ SITE_URL }}{% static 'images/grafico-tatil-3d.jpg' %}{% endblock %}
+{% block og_image_alt %}Gráfico tátil impresso em 3D com textos em Braille{% endblock %}
+{% block twitter_card %}summary_large_image{% endblock %}
+{% block body_class %}publico{% endblock %}
+{% block content %}
+{% include 'partials/_topo-publico.html' %}
+<main>
+    <section class="pub-hero">
+        <div class="pub-hero-texto">
+            <p class="pub-selo">Projeto de pesquisa em desenvolvimento</p>
+            <h1>Gráficos de cinemática em relevo, com Braille</h1>
+            <p class="pub-lead">O EduVision IA ajuda a preparar gráficos táteis para impressão 3D. A inteligência artificial localiza o gráfico na imagem da questão, você confere os valores e as unidades, e a plataforma monta o modelo em relevo.</p>
+            <div class="pub-acoes">
+                <a class="pub-botao" href="{% url 'cadastro' %}">Criar conta</a>
+                <a class="pub-botao pub-botao-claro" href="{% url 'login' %}">Entrar</a>
+            </div>
+        </div>
+        <figure class="pub-hero-foto">
+            <img src="{% static 'images/grafico-tatil-3d.jpg' %}" width="850" height="496" alt="Gráfico tátil branco impresso em 3D, com grade, linha do gráfico em relevo e textos em Braille">
+            <figcaption>Protótipo de gráfico tátil impresso nos testes do projeto.</figcaption>
+        </figure>
+    </section>
+
+    <section class="pub-secao">
+        <h2>Por que gráficos táteis?</h2>
+        <div class="pub-cartoes pub-cartoes-3">
+            <div class="pub-cartao">
+                <h3>A imagem é uma barreira</h3>
+                <p>Ler um gráfico de cinemática é identificar grandezas, unidades, escalas e relações entre valores. Quando isso existe só como imagem, o estudante que não enxerga fica de fora da análise que a turma faz.</p>
+            </div>
+            <div class="pub-cartao">
+                <h3>Descrever não basta</h3>
+                <p>A descrição oral ajuda, mas não permite explorar a posição dos elementos. Em relevo, os eixos, a grade e a curva podem ser percorridos com as mãos, e o Braille identifica valores e unidades.</p>
+            </div>
+            <div class="pub-cartao">
+                <h3>Os dados precisam estar certos</h3>
+                <p>A inclinação de um gráfico de posição indica a velocidade. Por isso não basta copiar o contorno da linha: a peça precisa manter a correspondência entre curva, valores e unidades.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="pub-secao">
+        <h2>Como funciona</h2>
+        <div class="pub-duas-colunas">
+            <ol class="pub-passos">
+                <li><strong>Envie a imagem.</strong> Uma foto ou captura da questão com um ou mais gráficos.</li>
+                <li><strong>A IA localiza os gráficos.</strong> Um modelo de visão computacional treinado pela equipe encontra e recorta cada gráfico.</li>
+                <li><strong>Escolha o gráfico.</strong> Quando há alternativas, indique qual deve virar peça.</li>
+                <li><strong>A IA lê os valores, e você confere.</strong> Os valores e as unidades dos eixos aparecem em campos editáveis para revisão.</li>
+                <li><strong>Baixe o modelo 3D.</strong> O arquivo STL traz a linha do gráfico em relevo, a grade, os eixos e os números em Braille, pronto para a impressora 3D.</li>
+            </ol>
+            <figure class="pub-figura">
+                <img src="{% static 'images/deteccao-graficos.jpg' %}" width="636" height="638" loading="lazy" alt="Questão de física com seis gráficos, cada um destacado por um retângulo azul com o rótulo 'grafico' e a confiança da detecção, entre 0,97 e 0,99">
+                <figcaption>A IA marca cada gráfico encontrado na questão.</figcaption>
+            </figure>
+        </div>
+        <figure class="pub-figura pub-figura-larga">
+            <img src="{% static 'images/interface-eduvision-ia.jpg' %}" width="849" height="405" loading="lazy" alt="Tela do EduVision IA com histórico, área de envio de foto e campos para unidades e valores dos eixos X e Y">
+            <figcaption>A interface funciona no navegador, no computador e no celular.</figcaption>
+        </figure>
+    </section>
+
+    <section class="pub-secao">
+        <h2>Em que estágio está</h2>
+        <div class="pub-cartoes pub-cartoes-2">
+            <div class="pub-cartao">
+                <h3>O que já foi feito</h3>
+                <ul>
+                    <li>Modelo próprio de detecção (YOLOv8), treinado com 106 imagens de gráficos de cinemática anotadas.</li>
+                    <li>Leitura de valores e unidades, feita por enquanto com o Google Gemini.</li>
+                    <li>Geração automática do modelo STL, com relevo e números em Braille.</li>
+                    <li>Plataforma web para computador e celular.</li>
+                    <li>Testes de impressão com ajustes de temperatura, fixação, escala e calibração.</li>
+                </ul>
+            </div>
+            <div class="pub-cartao">
+                <h3>O que ainda falta</h3>
+                <ul>
+                    <li>Concluir um modelo próprio para ler valores e unidades, no lugar do Gemini.</li>
+                    <li>Medir a precisão do reconhecimento com mais imagens.</li>
+                    <li>Avaliar a leitura das peças com estudantes cegos e com baixa visão.</li>
+                    <li>Verificar a acessibilidade da própria interface.</li>
+                </ul>
+            </div>
+        </div>
+        <figure class="pub-figura pub-figura-media">
+            <img src="{% static 'images/placa-braille-3d.jpg' %}" width="754" height="604" loading="lazy" alt="Placa branca impressa em 3D com o alfabeto e os números em Braille e em letras em relevo">
+            <figcaption>Placa com o alfabeto em Braille, impressa durante o projeto.</figcaption>
+        </figure>
+    </section>
+
+    <section class="pub-secao">
+        <h2>Perguntas frequentes</h2>
+        <div class="pub-faq">
+            <details>
+                <summary>Que gráficos a ferramenta atende?</summary>
+                <p>O foco são gráficos de cinemática, como os de posição e de velocidade em função do tempo.</p>
+            </details>
+            <details>
+                <summary>Preciso de uma impressora 3D?</summary>
+                <p>Para preparar e exportar o modelo, não. Para ter a peça física, sim: o arquivo exportado vai para uma impressora 3D.</p>
+            </details>
+            <details>
+                <summary>A leitura automática pode errar?</summary>
+                <p>Pode, e a precisão ainda não foi medida. Por isso os valores ficam editáveis. Confira os dados antes de gerar e imprimir a peça.</p>
+            </details>
+            <details>
+                <summary>A peça já foi testada com estudantes cegos?</summary>
+                <p>Ainda não de forma sistemática. Os protótipos foram ajustados a partir de comentários informais de alunos e professores. A avaliação com estudantes é uma das próximas etapas.</p>
+            </details>
+            <details>
+                <summary>Que tecnologias o EduVision IA usa?</summary>
+                <p>O site é feito em Python com Django. A detecção dos gráficos usa um modelo YOLOv8 treinado pela equipe, a leitura dos valores usa o Google Gemini e o modelo 3D é montado com a biblioteca Trimesh. O código é aberto: veja o <a href="https://github.com/CarlosBellator/EduVision-IA">sistema de análise</a> e o <a href="https://github.com/CarlosBellator/EduVision-IA-Site">site</a> no GitHub.</p>
+            </details>
+            <details>
+                <summary>Quem desenvolve o EduVision IA?</summary>
+                <p>Uma equipe da Escola SESI Jaiara e da Faculdade SENAI Roberto Mange, em Anápolis (GO), com participação do Laboratório de Modelagem Molecular Aplicada e Simulação (LaMMAS) da Universidade Estadual de Goiás. A Escola SESI Jaiara cedeu a impressora 3D e o filamento usados nos testes.</p>
+            </details>
+        </div>
+    </section>
+
+    <section class="pub-chamada">
+        <h2>Experimente a plataforma</h2>
+        <p>Crie uma conta e envie a imagem de um gráfico de cinemática.</p>
+        <a class="pub-botao" href="{% url 'cadastro' %}">Criar conta</a>
+    </section>
+</main>
+{% include 'partials/_rodape-publico.html' %}
+{% endblock %}
