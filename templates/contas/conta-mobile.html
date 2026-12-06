@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
+{% block body_class %}body{% endblock %}
 {% block content %}
-  <body class="body">
     {% csrf_token %}
     {% include 'partials/_seta-retorno.html' %}
     <main class="profile-config-container-mobile">
@@ -368,6 +368,5 @@
         }
       </script>
     </main>
-  </body>
 {% endblock %}
 
