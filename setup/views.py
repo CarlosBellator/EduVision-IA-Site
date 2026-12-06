@@ -56,3 +56,29 @@ def handler500(request, exception=None):
 
     # Erro genérico 500
     return render(request, 'error/500.html', status=500)
+
+
+def manter_banco_ativo(request):
+    """
+    Chamada pelo Cron Job da Vercel (ver "crons" no vercel.json).
+
+    O plano gratuito do Supabase pausa o projeto depois de 7 dias sem uso.
+    Esta rota faz uma consulta simples no banco para contar como atividade.
+    Só responde a quem envia "Authorization: Bearer <CRON_SECRET>", que é o
+    cabeçalho que a Vercel manda quando a variável CRON_SECRET está definida.
+    """
+    import hmac
+    import os
+
+    from django.db import connection
+
+    segredo = os.environ.get('CRON_SECRET', '')
+    recebido = request.headers.get('Authorization', '')
+    if not segredo or not hmac.compare_digest(recebido, f'Bearer {segredo}'):
+        return JsonResponse({'ok': False}, status=401)
+
+    with connection.cursor() as cursor:
+        cursor.execute('SELECT 1')
+        cursor.fetchone()
+    logger.info('Banco mantido ativo (Cron Job da Vercel).')
+    return JsonResponse({'ok': True})
