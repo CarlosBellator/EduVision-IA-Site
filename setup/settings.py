@@ -22,7 +22,16 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-aeoyl7ay@%6&9pkad+*s@b13^0qwhwo8wws#c(@=-@(hbhogp@'
+# A SECRET_KEY vem da variável de ambiente DJANGO_SECRET_KEY (definida na Vercel
+# e, localmente, no arquivo .env). Nunca coloque a chave no código.
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')
+if not SECRET_KEY:
+    if os.environ.get('VERCEL'):
+        from django.core.exceptions import ImproperlyConfigured
+        raise ImproperlyConfigured('Defina a variável de ambiente DJANGO_SECRET_KEY na Vercel.')
+    # Só para rodar localmente sem .env: uma chave aleatória a cada execução.
+    from django.core.management.utils import get_random_secret_key
+    SECRET_KEY = get_random_secret_key()
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False
