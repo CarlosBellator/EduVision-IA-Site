@@ -7,7 +7,12 @@ import trimesh.transformations as tf # Manipulação de objetos 3D
 
 
 
-def graficoobj(valores_grafico,graph_name,output_folder):
+def graficoobj(valores_grafico,graph_name,output_folder=None):
+    """Gera o STL do gráfico tátil.
+
+    Sem output_folder, devolve o STL em bytes (para enviar direto ao Supabase Storage).
+    Com output_folder, salva o arquivo nessa pasta e devolve o caminho.
+    """
     # ------------------------
     # CONFIGURAÇÕES GLOBAIS E DO GRÁFICO
     # ------------------------
@@ -368,7 +373,8 @@ def graficoobj(valores_grafico,graph_name,output_folder):
                 print("Correção de 'watertight' bem-sucedida.")
             else:
                 print("Não foi possível tornar o modelo 'watertight' automaticamente. Verifique o STL.")
-        # A pasta fica em /tmp, que começa vazio em cada instância da Vercel.
+        if output_folder is None:
+            return modelo_final_combinado.export(file_type='stl')  # bytes, sem arquivo temporário
         os.makedirs(output_folder, exist_ok=True)
         nome_arquivo_saida = f'{output_folder}/{graph_name}_tatil.stl'
         modelo_final_combinado.export(nome_arquivo_saida)
