@@ -4,7 +4,9 @@
     {
       "src": "setup/wsgi.py",
       "use": "@vercel/python",
-      "config": { "maxLambdaSize": "15mb" }
+      "config": {
+        "maxLambdaSize": "15mb"
+      }
     },
     {
       "src": "setup/static/**",
@@ -19,6 +21,12 @@
     {
       "src": "/(.*)",
       "dest": "setup/wsgi.py"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/cron/manter-banco-ativo/",
+      "schedule": "0 9 * * 1,4"
     }
   ]
 }
