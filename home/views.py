@@ -280,7 +280,8 @@ def generate_graph(request):
 
         # Gerar o gráfico 3D
         unique_graph_name = f"{graph_name}_{uuid.uuid4()}"
-        graph_3d_path = graficoobj(graph_values, unique_graph_name, '/tmp/media/Gráficos-3D/')
+        # O STL é gerado na memória e enviado direto ao Supabase Storage (sem /tmp).
+        stl_bytes = graficoobj(graph_values, unique_graph_name)
         
         # Criar a estrutura do gráfico no banco de dados (ainda sem os arquivos)
         novo_grafico = grafico(
@@ -315,12 +316,9 @@ def generate_graph(request):
         else:
             novo_grafico.imagem = 'graficos/default.png'
             
-        # 2. Salvar e enviar o arquivo 3D (.obj) para o Supabase Storage
-        if graph_3d_path and os.path.exists(graph_3d_path):
-            obj_extension = os.path.splitext(graph_3d_path)[1]
-            obj_filename = f"{unique_graph_name}{obj_extension}"
-            with open(graph_3d_path, 'rb') as obj_file:
-                novo_grafico.obj3d.save(obj_filename, File(obj_file), save=False)
+        # 2. Enviar o arquivo 3D (.stl) para o Supabase Storage
+        if stl_bytes:
+            novo_grafico.obj3d.save(f"{unique_graph_name}_tatil.stl", ContentFile(stl_bytes), save=False)
         else:
             novo_grafico.obj3d = 'objetos3d/default.obj'
 
