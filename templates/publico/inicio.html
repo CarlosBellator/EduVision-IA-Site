@@ -72,7 +72,7 @@
                 <h3>O que já foi feito</h3>
                 <ul>
                     <li>Modelo próprio de detecção (YOLOv8), treinado com 106 imagens de gráficos de cinemática anotadas.</li>
-                    <li>Leitura de valores e unidades, feita por enquanto com o Google Gemini.</li>
+                    <li>Leitura própria de valores e unidades, com visão computacional e reconhecimento de texto (OCR), sem IA generativa.</li>
                     <li>Geração automática do modelo STL, com relevo e números em Braille.</li>
                     <li>Plataforma web para computador e celular.</li>
                     <li>Testes de impressão com ajustes de temperatura, fixação, escala e calibração.</li>
@@ -81,8 +81,7 @@
             <div class="pub-cartao">
                 <h3>O que ainda falta</h3>
                 <ul>
-                    <li>Concluir um modelo próprio para ler valores e unidades, no lugar do Gemini.</li>
-                    <li>Medir a precisão do reconhecimento com mais imagens.</li>
+                    <li>Medir a precisão da detecção e da leitura com mais questões reais.</li>
                     <li>Avaliar a leitura das peças com estudantes cegos e com baixa visão.</li>
                     <li>Verificar a acessibilidade da própria interface.</li>
                 </ul>
@@ -115,7 +114,7 @@
             </details>
             <details>
                 <summary>Que tecnologias o EduVision IA usa?</summary>
-                <p>O site é feito em Python com Django. A detecção dos gráficos usa um modelo YOLOv8 treinado pela equipe, a leitura dos valores usa o Google Gemini e o modelo 3D é montado com a biblioteca Trimesh. O código é aberto: veja o <a href="https://github.com/CarlosBellator/EduVision-IA">sistema de análise</a> e o <a href="https://github.com/CarlosBellator/EduVision-IA-Site">site</a> no GitHub.</p>
+                <p>O site é feito em Python com Django. A detecção dos gráficos usa um modelo YOLOv8 treinado pela equipe. A leitura dos valores combina visão computacional (OpenCV) e reconhecimento de texto (OCR), sem IA generativa. Os dois rodam numa API própria, e o modelo 3D é montado com a biblioteca Trimesh. O código é aberto: veja o <a href="https://github.com/CarlosBellator/EduVision-IA">sistema de análise</a> e o <a href="https://github.com/CarlosBellator/EduVision-IA-Site">site</a> no GitHub.</p>
             </details>
             <details>
                 <summary>Quem desenvolve o EduVision IA?</summary>
