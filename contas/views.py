@@ -5,7 +5,6 @@ from django.shortcuts import redirect, render
 from contas.forms import CadastroForm, LoginForm, AlterarSenhaForm
 from django.contrib import auth , messages
 from django.contrib.auth.models import User
-from django.views.decorators.csrf import csrf_exempt
 from django.core.files.storage import default_storage
 from django.conf import settings
 import os
@@ -14,7 +13,6 @@ from contas.models import userProfile
 
 import json
 # Create your views here.
-@csrf_exempt
 def login(request):
     form = LoginForm()
     if request.method == 'POST':
@@ -22,7 +20,6 @@ def login(request):
         if form.is_valid():
             email = form['email'].value()
             password = form['password'].value()
-            print(f'Email: {email} - Senha: {password}')
             try:
                 user = User.objects.get(email=email)
             except User.DoesNotExist:
@@ -199,8 +196,6 @@ def alterar_senha(request):
         else:
             # Requisição de formulário normal
             form = AlterarSenhaForm(user=request.user, data=request.POST)
-        
-        print(f"Dados do formulário: {form.data}")
         
         if form.is_valid():
             try:
