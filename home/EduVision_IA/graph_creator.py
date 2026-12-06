@@ -35,11 +35,16 @@ def graficoobj(valores_grafico,graph_name,output_folder):
     altura_relevo_linha = diametro_relevo_linha / 2 # Altura da "bolinha" (hemisfério)
     espacamento_relevos_linha = 0.4    # Espaçamento entre os centros dos relevos na linha
 
+    # Tamanho da área do gráfico na placa (mesma unidade das outras medidas).
+    # Qualquer gráfico, com valores grandes ou pequenos, é ajustado a esta área.
+    LARGURA_AREA_GRAFICO = 12.0
+    ALTURA_AREA_GRAFICO = 8.0
+    MAX_DIVISOES_X = 8                 # Máximo de divisões da grade em cada eixo
+    MAX_DIVISOES_Y = 8
+
     # Parâmetros da grade
     espessura_grade = 0.05             # Espessura das linhas da grade
     altura_grade = 0.15                # Altura das linhas da grade em relação à base
-    espacamento_grade_x = 1.0          # Espaçamento da grade no eixo X
-    espacamento_grade_y = 1.0          # Espaçamento da grade no eixo Y
 
     # Parâmetros dos eixos (linhas principais)
     espessura_eixo = 0.08              # Espessura das linhas dos eixos X e Y
@@ -172,35 +177,66 @@ def graficoobj(valores_grafico,graph_name,output_folder):
         return malhas_texto_braille
 
     # ------------------------
-    # 1. PREPARAÇÃO DOS DADOS E COORDENADAS INICIAIS
+    # 1. PREPARAÇÃO DOS DADOS E ESCALA
     # ------------------------
-    # Lista para armazenar todas as malhas que ficarão sobre a base
+    # Os valores do gráfico podem ser grandes (s = 320 m) ou pequenos (a = 0,5 m/s²).
+    # Cada eixo é convertido para um tamanho fixo de placa, com a origem (0, 0) sempre
+    # incluída; os números em Braille continuam mostrando os valores reais.
     malhas_elementos_sobre_base = []
     z_superficie_base = altura_base_plataforma # Z onde a superfície da base termina e os elementos começam
 
-    pontos_np = np.column_stack((x_data, y_data))
-    linha_principal_2d = LineString(pontos_np)
+    x_dados = np.asarray(x_data, dtype=float)
+    y_dados = np.asarray(y_data, dtype=float)
 
-    min_x_dados, min_y_dados = np.min(pontos_np, axis=0)
-    max_x_dados, max_y_dados = np.max(pontos_np, axis=0)
+    def _passo_redondo(intervalo, divisoes_max):
+        """Passo 1, 2, 2,5 ou 5 x 10^n que divide o intervalo em no máximo divisoes_max partes."""
+        if intervalo <= 0:
+            return 1.0
+        bruto = intervalo / divisoes_max
+        potencia = 10 ** np.floor(np.log10(bruto))
+        for fator in (1, 2, 2.5, 5, 10):
+            if fator * potencia >= bruto - 1e-12:
+                return fator * potencia
+        return 10 * potencia
 
-    # O offset_global e area_util definem o posicionamento do *gráfico* em si.
-    # A margem_base será usada *depois* para criar a plataforma ao redor de tudo.
-    # Usamos uma "margem interna" conceitual para posicionar o gráfico.
-    # Para simplificar, vamos usar a `margem_base` como essa margem interna inicial,
-    # sabendo que a base final usará `margem_base` novamente para o contorno externo.
-    margem_interna_grafico = margem_base
+    def _marcas(minimo, maximo, divisoes_max):
+        passo = _passo_redondo(maximo - minimo, divisoes_max)
+        inicio = np.floor(minimo / passo + 1e-9) * passo
+        fim = np.ceil(maximo / passo - 1e-9) * passo
+        return passo, [round(v, 10) for v in np.arange(inicio, fim + passo / 2, passo)]
 
-    offset_x_global = margem_interna_grafico - min_x_dados
-    offset_y_global = margem_interna_grafico - min_y_dados
+    passo_x, marcas_x = _marcas(min(0.0, x_dados.min()), max(0.0, x_dados.max()), MAX_DIVISOES_X)
+    passo_y, marcas_y = _marcas(min(0.0, y_dados.min()), max(0.0, y_dados.max()), MAX_DIVISOES_Y)
+    min_x_dados, max_x_dados = marcas_x[0], marcas_x[-1]
+    min_y_dados, max_y_dados = marcas_y[0], marcas_y[-1]
 
-    pontos_transformados_np = pontos_np + np.array([offset_x_global, offset_y_global])
+    escala_x = LARGURA_AREA_GRAFICO / (max_x_dados - min_x_dados)
+    escala_y = ALTURA_AREA_GRAFICO / (max_y_dados - min_y_dados)
+
+    def px(v):
+        return margem_base + (v - min_x_dados) * escala_x
+
+    def py(v):
+        return margem_base + (v - min_y_dados) * escala_y
+
+    def _formatar(v):
+        """Valor do eixo como texto: 320, 2,5, -16 (vírgula decimal, sem zeros sobrando)."""
+        texto = f"{v:.6f}".rstrip("0").rstrip(".")
+        texto = "0" if texto in ("-0", "") else texto
+        return texto.replace(".", ",")
+
+    pontos_transformados_np = np.column_stack((px(x_dados), py(y_dados)))
+    # Pontos repetidos seguidos quebram a faixa da linha.
+    manter = np.r_[True, np.any(np.abs(np.diff(pontos_transformados_np, axis=0)) > 1e-9, axis=1)]
+    pontos_transformados_np = pontos_transformados_np[manter]
+    if len(pontos_transformados_np) < 2:
+        pontos_transformados_np = np.vstack([pontos_transformados_np, pontos_transformados_np + [1e-3, 0]])
     linha_principal_transformada_2d = LineString(pontos_transformados_np)
 
-    area_util_x_min = offset_x_global + min_x_dados
-    area_util_x_max = offset_x_global + max_x_dados
-    area_util_y_min = offset_y_global + min_y_dados
-    area_util_y_max = offset_y_global + max_y_dados
+    area_util_x_min, area_util_x_max = px(min_x_dados), px(max_x_dados)
+    area_util_y_min, area_util_y_max = py(min_y_dados), py(max_y_dados)
+    x_eixo_y = px(0.0)   # o eixo Y passa em x = 0
+    y_eixo_x = py(0.0)   # o eixo X passa em y = 0
 
     # ------------------------
     # 2. LINHA DO GRÁFICO COM RELEVOS (MEIA BOLINHAS)
@@ -225,79 +261,60 @@ def graficoobj(valores_grafico,graph_name,output_folder):
     else:
         print("Aviso: Faixa 2D da linha do gráfico está vazia ou inválida. Linha não será criada.")
 
-
     # ------------------------
     # 3. GRADE E EIXOS
     # ------------------------
-    linha_eixo_x_2d = LineString([(area_util_x_min, area_util_y_min), (area_util_x_max, area_util_y_min)])
-    eixo_x_poly = linha_eixo_x_2d.buffer(espessura_eixo / 2, cap_style='flat')
-    if not eixo_x_poly.is_empty and isinstance(eixo_x_poly, Polygon):
-        eixo_x_3d = trimesh.creation.extrude_polygon(eixo_x_poly, altura_eixo)
-        eixo_x_3d.apply_translation([0, 0, z_superficie_base])
-        malhas_elementos_sobre_base.append(eixo_x_3d)
+    def _barra(p0, p1, espessura, altura):
+        poligono = LineString([p0, p1]).buffer(espessura / 2, cap_style='flat')
+        if not poligono.is_empty and isinstance(poligono, Polygon):
+            barra = trimesh.creation.extrude_polygon(poligono, altura)
+            barra.apply_translation([0, 0, z_superficie_base])
+            malhas_elementos_sobre_base.append(barra)
 
-    linha_eixo_y_2d = LineString([(area_util_x_min, area_util_y_min), (area_util_x_min, area_util_y_max)])
-    eixo_y_poly = linha_eixo_y_2d.buffer(espessura_eixo / 2, cap_style='flat')
-    if not eixo_y_poly.is_empty and isinstance(eixo_y_poly, Polygon):
-        eixo_y_3d = trimesh.creation.extrude_polygon(eixo_y_poly, altura_eixo)
-        eixo_y_3d.apply_translation([0, 0, z_superficie_base])
-        malhas_elementos_sobre_base.append(eixo_y_3d)
+    # Eixos no zero: o eixo X fica em y = 0 (no meio da placa se houver valores negativos).
+    _barra((area_util_x_min, y_eixo_x), (area_util_x_max, y_eixo_x), espessura_eixo, altura_eixo)
+    _barra((x_eixo_y, area_util_y_min), (x_eixo_y, area_util_y_max), espessura_eixo, altura_eixo)
 
-    valores_x_grade = np.arange(min_x_dados, max_x_dados + espacamento_grade_x / 2, espacamento_grade_x)
-    for gx_dado in valores_x_grade:
-        gx_base = gx_dado + offset_x_global
-        if gx_base > area_util_x_min + espessura_eixo/2 and gx_base < area_util_x_max - espessura_eixo/2 : # Pequena folga
-            linha_v_2d = LineString([(gx_base, area_util_y_min), (gx_base, area_util_y_max)])
-            grade_v_poly = linha_v_2d.buffer(espessura_grade / 2, cap_style='flat')
-            if not grade_v_poly.is_empty and isinstance(grade_v_poly, Polygon):
-                grade_v_3d = trimesh.creation.extrude_polygon(grade_v_poly, altura_grade)
-                grade_v_3d.apply_translation([0, 0, z_superficie_base])
-                malhas_elementos_sobre_base.append(grade_v_3d)
-
-    valores_y_grade = np.arange(min_y_dados, max_y_dados + espacamento_grade_y / 2, espacamento_grade_y)
-    for gy_dado in valores_y_grade:
-        gy_base = gy_dado + offset_y_global
-        if gy_base > area_util_y_min + espessura_eixo/2 and gy_base < area_util_y_max - espessura_eixo/2: # Pequena folga
-            linha_h_2d = LineString([(area_util_x_min, gy_base), (area_util_x_max, gy_base)])
-            grade_h_poly = linha_h_2d.buffer(espessura_grade / 2, cap_style='flat')
-            if not grade_h_poly.is_empty and isinstance(grade_h_poly, Polygon):
-                grade_h_3d = trimesh.creation.extrude_polygon(grade_h_poly, altura_grade)
-                grade_h_3d.apply_translation([0, 0, z_superficie_base])
-                malhas_elementos_sobre_base.append(grade_h_3d)
+    # Grade nas marcações redondas (no máximo ~MAX_DIVISOES linhas por eixo).
+    for gx in marcas_x:
+        if abs(px(gx) - x_eixo_y) > espessura_eixo:
+            _barra((px(gx), area_util_y_min), (px(gx), area_util_y_max), espessura_grade, altura_grade)
+    for gy in marcas_y:
+        if abs(py(gy) - y_eixo_x) > espessura_eixo:
+            _barra((area_util_x_min, py(gy)), (area_util_x_max, py(gy)), espessura_grade, altura_grade)
 
     # ------------------------
     # 4. RÓTULOS DOS EIXOS EM BRAILLE (NÚMEROS E UNIDADES)
     # ------------------------
+    # Números do eixo X abaixo da placa do gráfico; os do eixo Y à esquerda.
     y_baseline_rotulos_x = area_util_y_min + offset_rotulos_x_braille - ALTURA_CELULA_BRAILLE_COMPLETA
-    for val_x_dado in sorted(list(set(x_data))):
-        val_x_str = str(int(val_x_dado))
-        pos_x_marca_eixo = val_x_dado + offset_x_global    
+    for val_x_dado in marcas_x:
+        val_x_str = _formatar(val_x_dado)
         largura_num_braille = _calcular_largura_texto_braille(val_x_str)
-        x_start_num = pos_x_marca_eixo - (largura_num_braille / 2) 
-        malhas_num_x = gerar_malhas_braille_para_texto(val_x_str, (x_start_num, y_baseline_rotulos_x), z_superficie_base)
-        malhas_elementos_sobre_base.extend(malhas_num_x)
+        x_start_num = px(val_x_dado) - (largura_num_braille / 2)
+        malhas_elementos_sobre_base.extend(
+            gerar_malhas_braille_para_texto(val_x_str, (x_start_num, y_baseline_rotulos_x), z_superficie_base))
 
     x_right_edge_rotulos_y = area_util_x_min + offset_rotulos_y_braille
-    for val_y_dado in sorted(list(set(y_data))):
-        val_y_str = str(int(val_y_dado))
-        pos_y_marca_eixo = val_y_dado + offset_y_global    
+    for val_y_dado in marcas_y:
+        val_y_str = _formatar(val_y_dado)
         largura_num_braille = _calcular_largura_texto_braille(val_y_str)
-        x_start_num = x_right_edge_rotulos_y - largura_num_braille 
-        y_start_num = pos_y_marca_eixo - (ALTURA_CELULA_BRAILLE_COMPLETA / 2)    
-        malhas_num_y = gerar_malhas_braille_para_texto(val_y_str, (x_start_num, y_start_num), z_superficie_base)
-        malhas_elementos_sobre_base.extend(malhas_num_y)
+        x_start_num = x_right_edge_rotulos_y - largura_num_braille
+        y_start_num = py(val_y_dado) - (ALTURA_CELULA_BRAILLE_COMPLETA / 2)
+        malhas_elementos_sobre_base.extend(
+            gerar_malhas_braille_para_texto(val_y_str, (x_start_num, y_start_num), z_superficie_base))
 
-    largura_x_unit_label = _calcular_largura_texto_braille(x_axis_label_text)
+    x_axis_label_text = x_axis_label_text or ""
+    y_axis_label_text = y_axis_label_text or ""
     x_start_x_unit_label = area_util_x_max + padding_x_axis_unit_label
-    y_start_x_unit_label = y_baseline_rotulos_x 
-    malhas_x_unit = gerar_malhas_braille_para_texto(x_axis_label_text, (x_start_x_unit_label, y_start_x_unit_label), z_superficie_base)
-    malhas_elementos_sobre_base.extend(malhas_x_unit)
+    malhas_elementos_sobre_base.extend(
+        gerar_malhas_braille_para_texto(x_axis_label_text, (x_start_x_unit_label, y_eixo_x - ALTURA_CELULA_BRAILLE_COMPLETA / 2), z_superficie_base))
 
     largura_y_unit_label = _calcular_largura_texto_braille(y_axis_label_text)
     y_start_y_unit_label = area_util_y_max + padding_y_axis_unit_label
-    x_start_y_unit_label = x_right_edge_rotulos_y - largura_y_unit_label 
-    malhas_y_unit = gerar_malhas_braille_para_texto(y_axis_label_text, (x_start_y_unit_label, y_start_y_unit_label), z_superficie_base)
-    malhas_elementos_sobre_base.extend(malhas_y_unit)
+    x_start_y_unit_label = max(x_right_edge_rotulos_y - largura_y_unit_label, area_util_x_min - largura_y_unit_label / 2)
+    malhas_elementos_sobre_base.extend(
+        gerar_malhas_braille_para_texto(y_axis_label_text, (x_start_y_unit_label, y_start_y_unit_label), z_superficie_base))
 
     # ------------------------
     # 5. CRIAR BASE SÓLIDA AJUSTADA

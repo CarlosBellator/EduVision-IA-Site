@@ -12,7 +12,7 @@ O **EduVision IA - Site** é a interface web do projeto EduVision, oferecendo um
 
 - **📤 Upload de Imagens**: Interface drag-and-drop para envio de imagens
 - **🔍 Detecção em Tempo Real**: Processamento automático de gráficos via API remota
-- **🧠 Análise com IA**: Extração de dados usando Google Gemini AI
+- **🧠 Leitura dos gráficos**: Valores e rótulos lidos pela EduVision-IA API (OpenCV + OCR), sem IA generativa
 - **📐 Geração de STL**: Download direto de modelos 3D táteis
 - **👤 Sistema de Contas**: Gerenciamento de usuários e histórico de conversões
 - **📊 Visualização**: Preview dos gráficos detectados antes da conversão
@@ -78,51 +78,20 @@ source venv/bin/activate
 pip install -r djangorequiriments.txt
 ```
 
-### Configuração da API Google
+### Configuração da EduVision-IA API
 
-1. **Obter API Key**:
-   - Acesse [Google AI Studio](https://makersuite.google.com/app/apikey)
-   - Faça login com sua conta Google
-   - Clique em "Create API Key"
-   - Copie a chave gerada
+A detecção e a leitura dos gráficos são feitas pela [EduVision-IA API](https://github.com/CarlosBellator/EduVision-IA-API): o modelo YOLOv8 do projeto encontra os gráficos e OpenCV + OCR leem os valores e os rótulos. Não é preciso chave do Google.
 
-2. **Configurar Variável de Ambiente**:
-   
-   **Linux/macOS:**
-   ```bash
-   export GOOGLE_API_KEY="sua_chave_api_aqui"
-   ```
-   
-   **Windows:**
-   ```cmd
-   set GOOGLE_API_KEY=sua_chave_api_aqui
-   ```
-   
-   **Ou crie um arquivo `.env`:**
-   ```bash
-   # Na raiz do projeto
-   echo "GOOGLE_API_KEY=sua_chave_api_aqui" > .env
-   ```
+Defina no ambiente (ou no arquivo `.env`):
 
-### Configuração da API de Detecção
+```bash
+AUTHORIZATION_API=hf_...                        # token do Hugging Face com acesso ao Space privado
+# Opcionais:
+# EDUVISION_API_URL=http://127.0.0.1:7860      # padrão: https://carlosbellator-eduvision-ia-api.hf.space
+# EDUVISION_API_TOKEN=...                      # substitui AUTHORIZATION_API
+```
 
-1. **Definir a autorização**:
-   - Crie uma variável de ambiente chamada `AUTHORIZATION_API`
-   - O valor deve ser o token fornecido para acesso à API de detecção
-
-2. **Opcional: usar arquivo `.env`**:
-   ```bash
-   AUTHORIZATION_API=seu_token_aqui
-   GOOGLE_API_KEY=sua_chave_api_aqui
-   ```
-
-3. **Endpoint usado pelo sistema**:
-   ```text
-   https://carlosbellator-eduvision-ia-api.hf.space/detectar-grafico/
-   ```
-
-4. **Observação**:
-   - Não é necessário baixar nem treinar o modelo YOLO localmente
+Para desenvolver, dá para rodar a API localmente (`uvicorn app.main:app --port 7860`) e apontar `EDUVISION_API_URL` para `http://127.0.0.1:7860`.
 
 ### Configuração do Banco de Dados
 
@@ -169,7 +138,6 @@ Acesse: `http://localhost:8000`
 - **🐍 Python**: Linguagem principal
 - **👁️ OpenCV**: Processamento de imagens
 - **🌐 Requests**: Comunicação com a API de detecção
-- **🧠 Google Gemini AI**: Análise de gráficos
 - **📐 NumPy**: Computação numérica
 - **🎨 Trimesh**: Manipulação de malhas 3D
 
@@ -260,15 +228,11 @@ espacamento_relevos_linha = 0.4
    chmod -R 755 media/
    ```
 
-3. **Erro da API de detecção**:
-   - Verifique se `AUTHORIZATION_API` está configurada
-   - Confirme se a API remota está acessível
+3. **Erro na leitura do gráfico**:
+   - Verifique `AUTHORIZATION_API` (ou `EDUVISION_API_TOKEN`) e, se definido, `EDUVISION_API_URL`
+   - Confirme se a API está no ar (`GET /` deve responder `"status": "ok"`)
 
-4. **Erro da API Google**:
-   - Verifique se `GOOGLE_API_KEY` está configurada
-   - Confirme se a API Gemini está habilitada
-
-5. **Erro ao fazer upload**:
+4. **Erro ao fazer upload**:
    - Verifique o tamanho do arquivo (máx. 10MB)
    - Certifique-se que é uma imagem (JPG, PNG)
 
