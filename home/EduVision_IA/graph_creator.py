@@ -1,3 +1,4 @@
+import os
 import numpy as np # Computação numérica e arrays
 from shapely.geometry import LineString, Point, Polygon
 import trimesh # Manipulação de objetos 3D 
@@ -367,6 +368,8 @@ def graficoobj(valores_grafico,graph_name,output_folder):
                 print("Correção de 'watertight' bem-sucedida.")
             else:
                 print("Não foi possível tornar o modelo 'watertight' automaticamente. Verifique o STL.")
+        # A pasta fica em /tmp, que começa vazio em cada instância da Vercel.
+        os.makedirs(output_folder, exist_ok=True)
         nome_arquivo_saida = f'{output_folder}/{graph_name}_tatil.stl'
         modelo_final_combinado.export(nome_arquivo_saida)
         print(f"Arquivo STL '{nome_arquivo_saida}' gerado com sucesso!")
