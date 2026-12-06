@@ -8,11 +8,6 @@ triangle
 numpy
 shapely
 trimesh
-google-generativeai
-numpy
-shapely
-trimesh
-google-generativeai
 requests
 whitenoise
 psycopg2-binary

@@ -401,6 +401,10 @@
         document.getElementById('y-unit').value = data.variaveis.y_axis_label_text;
         document.getElementById('x-values').value = data.variaveis.x_data;
         document.getElementById('y-values').value = data.variaveis.y_data;
+        // Avisos da leitura automática (valores estimados, rótulo não encontrado...).
+        if (data.variaveis.avisos && data.variaveis.avisos.length) {
+            showAlert(data.variaveis.avisos.join(' '), 'aviso');
+        }
     }
     function generateGraph(toExport) {
         // Validar campos obrigatórios

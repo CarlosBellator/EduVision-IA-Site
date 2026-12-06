@@ -946,6 +946,12 @@ a {
     border-left: 5px solid #C62828;
 }
 
+.upload-message.aviso {
+    background-color: #FFF3CD;
+    color: #5C4400;
+    border-left: 5px solid #E0A800;
+}
+
 @keyframes slideInRight {
     from {
         opacity: 0;
