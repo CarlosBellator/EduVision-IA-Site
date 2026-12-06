@@ -3,9 +3,13 @@
 A API encontra os gráficos na imagem (modelo ML1, YOLOv8) e lê os valores e os
 rótulos dos eixos com OpenCV + OCR. Não usa serviços de IA externos.
 
+A API roda no Space privado do Hugging Face "CarlosBellator/eduvision-ia-api".
+
 Variáveis de ambiente:
-- EDUVISION_API_URL: endereço da API (ex.: https://usuario-eduvision-ia-api.hf.space)
-- EDUVISION_API_TOKEN: token da API (o mesmo API_TOKEN configurado nela)
+- EDUVISION_API_URL: endereço da API (padrão: o Space acima).
+- EDUVISION_API_TOKEN: token enviado como "Authorization: Bearer". Sem ela, usa
+  AUTHORIZATION_API, o token do Hugging Face que o site já usava para o Space.
+- EDUVISION_API_TIMEOUT: tempo máximo de espera em segundos (padrão 90).
 """
 import base64
 import json
@@ -14,8 +18,8 @@ import uuid
 
 import requests
 
-API_URL = os.environ.get("EDUVISION_API_URL", "http://127.0.0.1:7860").rstrip("/")
-API_TOKEN = os.environ.get("EDUVISION_API_TOKEN", "")
+API_URL = os.environ.get("EDUVISION_API_URL", "https://carlosbellator-eduvision-ia-api.hf.space").rstrip("/")
+API_TOKEN = os.environ.get("EDUVISION_API_TOKEN") or os.environ.get("AUTHORIZATION_API", "")
 TEMPO_LIMITE = int(os.environ.get("EDUVISION_API_TIMEOUT", "90"))
 
 # Pasta onde ficam os recortes dos gráficos (cada um com a leitura ao lado, em .json).
