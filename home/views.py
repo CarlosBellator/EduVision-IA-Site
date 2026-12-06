@@ -13,10 +13,9 @@ import shutil
 import mimetypes
 import base64
 import urllib.parse
-from google.api_core.exceptions import ResourceExhausted, GoogleAPIError
 
 from contas.models import userProfile
-from home.EduVision_IA.main import import_img, cut_image, analise_grafico, recortarVariaveis
+from home.EduVision_IA.api_cliente import ErroDaAPI, detectar_graficos, ler_grafico, recorte_valido
 from home.EduVision_IA.graph_creator import graficoobj
 from home.models import grafico, valores_grafico
 
@@ -102,9 +101,13 @@ def index(request):
 
 
 def process_graph(graph_path):
-    graph_values = analise_grafico(graph_path)
-    graph_values_dict = recortarVariaveis(graph_values)
-    return graph_values_dict
+    return ler_grafico(graph_path)
+
+
+ERRO_API = (
+    'Não conseguimos ler o gráfico automaticamente agora. '
+    'Digite os valores manualmente ou tente novamente em alguns instantes.'
+)
 
 @login_required
 @require_http_methods(["POST"])
@@ -146,8 +149,14 @@ def upload_file(request):
         with open(file_path, 'wb+') as destination:
             for chunk in uploaded_file.chunks():
                 destination.write(chunk)
-        image, image_path, nome_arquivo = import_img(file_path)
-        list_graphs = cut_image(image, image_path, nome_arquivo)
+        try:
+            list_graphs = detectar_graficos(file_path)
+        except ErroDaAPI as e:
+            print(f'Erro na EduVision-IA API: {e}')
+            return JsonResponse({'success': False, 'error': ERRO_API}, status=502)
+        finally:
+            if os.path.exists(file_path):
+                os.remove(file_path)
         graph_counter = len(list_graphs)
         print(f'graph_counter: {graph_counter}')
         if graph_counter == 0:
@@ -165,6 +174,7 @@ def upload_file(request):
                 'success': True,
                 'message': 'Apenas um gráfico detectado...',
                 'file_path': file_base64,
+                'file_base64': file_base64,
                 'variaveis': graph_values_dict,
             })
             
@@ -204,19 +214,12 @@ def process_graph_request(request):
     try:
         data = json.loads(request.body)
         graph_path = data.get('graph_path')
-        if not graph_path or not os.path.exists(graph_path):
+        if not recorte_valido(graph_path):
             return JsonResponse({
                 'success': False,
                 'error': 'Caminho do gráfico inválido'
             }, status=400)
         graph_values_dict = process_graph(graph_path)
-        
-        # Verifica se a extração das variáveis foi bem-sucedida
-        if graph_values_dict is None:
-            return JsonResponse({
-                'success': False,
-                'error': 'Não foi possível extrair as variáveis do gráfico. O formato da resposta do Gemini pode estar incorreto.'
-            }, status=422)
 
         return JsonResponse({
             'success': True,
@@ -224,19 +227,9 @@ def process_graph_request(request):
             'variaveis': graph_values_dict
              
         })
-    except ResourceExhausted as e:
-        # Captura especificamente o limite de cota / excesso de requisições do Gemini
-        return JsonResponse({
-            'success': False,
-            'error': 'Estamos com muitas requisições. Nos ajude informando os valores manualmente ou tente novamente em alguns instantes.'
-        }, status=429)
-        
-    except GoogleAPIError as e:
-        # Captura outros erros de comunicação com a API do Google
-        return JsonResponse({
-            'success': False,
-            'error': 'Houve um erro na comunicação com a Inteligência Artificial. Tente novamente.'
-        }, status=502)
+    except ErroDaAPI as e:
+        print(f'Erro na EduVision-IA API: {e}')
+        return JsonResponse({'success': False, 'error': ERRO_API}, status=502)
     
     except Exception as e:
         return JsonResponse({
