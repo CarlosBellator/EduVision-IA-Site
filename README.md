@@ -85,11 +85,13 @@ A detecção e a leitura dos gráficos são feitas pela [EduVision-IA API](https
 Defina no ambiente (ou no arquivo `.env`):
 
 ```bash
-EDUVISION_API_URL=https://endereco-da-api      # padrão: http://127.0.0.1:7860
-EDUVISION_API_TOKEN=token_da_api               # o API_TOKEN configurado na API
+AUTHORIZATION_API=hf_...                        # token do Hugging Face com acesso ao Space privado
+# Opcionais:
+# EDUVISION_API_URL=http://127.0.0.1:7860      # padrão: https://carlosbellator-eduvision-ia-api.hf.space
+# EDUVISION_API_TOKEN=...                      # substitui AUTHORIZATION_API
 ```
 
-Para desenvolver, dá para rodar a API localmente (`uvicorn app.main:app --port 7860`) e deixar `EDUVISION_API_URL` no padrão.
+Para desenvolver, dá para rodar a API localmente (`uvicorn app.main:app --port 7860`) e apontar `EDUVISION_API_URL` para `http://127.0.0.1:7860`.
 
 ### Configuração do Banco de Dados
 
@@ -227,7 +229,7 @@ espacamento_relevos_linha = 0.4
    ```
 
 3. **Erro na leitura do gráfico**:
-   - Verifique `EDUVISION_API_URL` e `EDUVISION_API_TOKEN`
+   - Verifique `AUTHORIZATION_API` (ou `EDUVISION_API_TOKEN`) e, se definido, `EDUVISION_API_URL`
    - Confirme se a API está no ar (`GET /` deve responder `"status": "ok"`)
 
 4. **Erro ao fazer upload**:
