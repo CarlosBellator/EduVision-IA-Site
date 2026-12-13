@@ -53,8 +53,10 @@ def graficoobj(valores_grafico,graph_name,output_folder=None):
     altura_grade = 0.15                # Altura das linhas da grade em relação à base
 
     # Parâmetros dos eixos (linhas principais)
-    espessura_eixo = 0.08              # Espessura das linhas dos eixos X e Y
-    altura_eixo = 0.18                 # Altura das linhas dos eixos em relação à base
+    # Os eixos (x = 0 e y = 0) ficam bem mais altos e largos que a grade, para o tato
+    # achar o zero logo, e mais baixos que a linha do gráfico (3 mm), para não confundir.
+    espessura_eixo = 0.12              # Espessura das linhas dos eixos X e Y (1,2 mm)
+    altura_eixo = 0.25                 # Altura das linhas dos eixos em relação à base (2,5 mm; a grade tem 1,5 mm)
 
     # Parâmetros dos pontos Braille. As medidas são desenhadas em cm e o STL sai
     # em mm (ver ESCALA_EXPORTACAO): ponto em domo com 1,5 mm de base e 0,7 mm de
