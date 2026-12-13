@@ -56,12 +56,17 @@ def graficoobj(valores_grafico,graph_name,output_folder=None):
     espessura_eixo = 0.08              # Espessura das linhas dos eixos X e Y
     altura_eixo = 0.18                 # Altura das linhas dos eixos em relação à base
 
-    # Parâmetros para os textos/números em Braille (simulado com pontos)
-    altura_ponto_braille = 0.13        # Altura do relevo de cada ponto Braille
-    raio_ponto_braille = 0.04          # Raio de cada ponto Braille
-    espacamento_ponto_braille_x = 0.22 # Espaçamento horizontal entre centros de colunas de pontos em uma célula Braille
-    espacamento_ponto_braille_y = 0.22 # Espaçamento vertical entre centros de linhas de pontos em uma célula Braille
-    espacamento_char_braille = 0.32     # Espaçamento horizontal entre células Braille adjacentes
+    # Parâmetros dos pontos Braille. As medidas são desenhadas em cm e o STL sai
+    # em mm (ver ESCALA_EXPORTACAO): ponto em domo com 1,5 mm de base e 0,7 mm de
+    # altura, 2,5 mm entre os centros dos pontos e 6 mm de uma cela à seguinte.
+    altura_ponto_braille = 0.07        # Altura do domo de cada ponto Braille
+    raio_ponto_braille = 0.075         # Raio da base do domo
+    espacamento_ponto_braille_x = 0.25 # Espaçamento horizontal entre centros de colunas de pontos em uma célula Braille
+    espacamento_ponto_braille_y = 0.25 # Espaçamento vertical entre centros de linhas de pontos em uma célula Braille
+    espacamento_char_braille = 0.20    # Espaço entre células vizinhas (0,25 + 0,15 + 0,20 = 0,6 cm de passo)
+
+    # O modelo é desenhado em cm, mas os fatiadores leem o STL em mm.
+    ESCALA_EXPORTACAO = 10
 
     # Deslocamento dos rótulos numéricos Braille em relação aos eixos
     offset_rotulos_x_braille = -0.3    # Deslocamento vertical da linha de base dos rótulos do eixo X (negativo = abaixo)
@@ -75,7 +80,9 @@ def graficoobj(valores_grafico,graph_name,output_folder=None):
     # Definição dos padrões Braille (UEB Grade 1 para letras e números, alguns símbolos comuns)
     # Coordenadas dos pontos: [coluna, linha], onde coluna 0=esquerda, 1=direita; linha 0=inferior, 1=meio, 2=superior
     BRAILLE_PATTERNS = {
-        # Números (precedidos por sinal de número ⠼ em Braille formal, omitido aqui por simplicidade)
+        # Sinal de número ⠼ (pontos 3,4,5,6), posto antes de cada número por _texto_braille_numero
+        '#': [[0,0], [1,2], [1,1], [1,0]],
+        # Números (os mesmos padrões das letras a-j, precedidos pelo sinal de número)
         '0': [[0,1], [1,2], [1,1]],         # ⠚ (dots 2,4,5) - Padrão para 'j', frequentemente usado para 0 em contextos simples. Standard UEB 0 é igual a j.
         '1': [[0,2]],                       # ⠁ (dot 1)
         '2': [[0,2], [0,1]],                 # ⠃ (dots 1,2)
@@ -116,10 +123,24 @@ def graficoobj(valores_grafico,graph_name,output_folder=None):
     # FUNÇÕES AUXILIARES
     # ------------------------
 
+    def _criar_domo(raio_base, altura, passos=8, secoes=24):
+        """Calota esférica com base plana em z = 0 (o formato do ponto Braille)."""
+        raio_esfera = (raio_base ** 2 + altura ** 2) / (2 * altura)
+        z_centro = altura - raio_esfera
+        angulo_base = np.arcsin(raio_base / raio_esfera)
+        # Perfil (raio, z): do centro da base até a borda e pelo arco até o topo.
+        perfil = [[0.0, 0.0]]
+        for ang in np.linspace(angulo_base, 0.0, passos + 1):
+            perfil.append([raio_esfera * np.sin(ang), z_centro + raio_esfera * np.cos(ang)])
+        perfil[-1][0] = 0.0
+        return trimesh.creation.revolve(np.array(perfil), sections=secoes)
+
+    domo_braille = _criar_domo(raio_ponto_braille, altura_ponto_braille)
+
     def criar_ponto_braille(posicao_centro, altura_ponto, raio_ponto, z_base):
-        """Cria um pequeno cilindro para representar um ponto Braille."""
-        ponto = trimesh.creation.cylinder(radius=raio_ponto, height=altura_ponto, sections=8) # sections para suavidade
-        ponto.apply_translation([posicao_centro[0], posicao_centro[1], z_base + altura_ponto / 2])
+        """Cria um ponto Braille em domo apoiado em z_base."""
+        ponto = domo_braille.copy()
+        ponto.apply_translation([posicao_centro[0], posicao_centro[1], z_base])
         return ponto
 
     def _calcular_largura_texto_braille(texto_str):
@@ -231,6 +252,15 @@ def graficoobj(valores_grafico,graph_name,output_folder=None):
         texto = "0" if texto in ("-0", "") else texto
         return texto.replace(".", ",")
 
+    def _texto_braille_numero(texto):
+        """Põe o sinal de número ⠼ antes do número; no negativo, depois do menos (-16 -> -#16).
+
+        A vírgula decimal fica dentro do mesmo número e não repete o sinal (2,5 -> #2,5).
+        """
+        if texto.startswith("-"):
+            return "-#" + texto[1:]
+        return "#" + texto
+
     pontos_transformados_np = np.column_stack((px(x_dados), py(y_dados)))
     # Pontos repetidos seguidos quebram a faixa da linha.
     manter = np.r_[True, np.any(np.abs(np.diff(pontos_transformados_np, axis=0)) > 1e-9, axis=1)]
@@ -295,7 +325,7 @@ def graficoobj(valores_grafico,graph_name,output_folder=None):
     # Números do eixo X abaixo da placa do gráfico; os do eixo Y à esquerda.
     y_baseline_rotulos_x = area_util_y_min + offset_rotulos_x_braille - ALTURA_CELULA_BRAILLE_COMPLETA
     for val_x_dado in marcas_x:
-        val_x_str = _formatar(val_x_dado)
+        val_x_str = _texto_braille_numero(_formatar(val_x_dado))
         largura_num_braille = _calcular_largura_texto_braille(val_x_str)
         x_start_num = px(val_x_dado) - (largura_num_braille / 2)
         malhas_elementos_sobre_base.extend(
@@ -303,7 +333,7 @@ def graficoobj(valores_grafico,graph_name,output_folder=None):
 
     x_right_edge_rotulos_y = area_util_x_min + offset_rotulos_y_braille
     for val_y_dado in marcas_y:
-        val_y_str = _formatar(val_y_dado)
+        val_y_str = _texto_braille_numero(_formatar(val_y_dado))
         largura_num_braille = _calcular_largura_texto_braille(val_y_str)
         x_start_num = x_right_edge_rotulos_y - largura_num_braille
         y_start_num = py(val_y_dado) - (ALTURA_CELULA_BRAILLE_COMPLETA / 2)
@@ -364,6 +394,7 @@ def graficoobj(valores_grafico,graph_name,output_folder=None):
     # ------------------------
     if malhas_finais:
         modelo_final_combinado = trimesh.util.concatenate(malhas_finais)
+        modelo_final_combinado.apply_scale(ESCALA_EXPORTACAO)  # cm -> mm
         if not modelo_final_combinado.is_watertight:
             print("Atenção: O modelo combinado pode não ser 'watertight'. Tentando corrigir...")
             trimesh.repair.fill_holes(modelo_final_combinado)
