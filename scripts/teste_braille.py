@@ -1,16 +1,20 @@
-"""Gera uma placa pequena para testar a impressão dos pontos Braille.
+"""Gera placas pequenas para testar a impressão dos pontos Braille.
 
 Usa os mesmos padrões de Braille e o mesmo formato de domo do graph_creator.py.
-Medidas em mm. Uso: python scripts/teste_braille.py [saida.stl]
+Medidas em mm. A marca de orientação (triângulo) fica no canto superior esquerdo.
 
-Linhas da placa, de cima para baixo (a marca de orientação fica no canto
-superior esquerdo):
-  1. ⠼0 a ⠼4
-  2. ⠼5 a ⠼9
-  3. -16 e 2,5 (sinal de menos e vírgula decimal)
-  4. v (m/s), como nas unidades dos eixos
-  5. três celas cheias (⠿) com tamanhos diferentes de ponto:
-     1,5 x 0,6 mm | 1,5 x 0,7 mm (o do site) | 2,0 x 0,8 mm (NBR 9050)
+Uso:
+  python scripts/teste_braille.py texto [saida.stl]
+  python scripts/teste_braille.py tamanhos [saida.stl]
+
+texto: o Braille do site, com os pontos do site (1,5 x 0,7 mm). Linhas:
+  1. ⠼0 a ⠼4    2. ⠼5 a ⠼9    3. -16 e 2,5    4. v (m/s)
+
+tamanhos: grade de amostras iguais (⠼47 e uma cela cheia ⠿), mudando só o ponto.
+  Linhas (de cima para baixo): diâmetro da base 1,2 | 1,5 | 1,8 | 2,0 mm
+  Colunas (da esquerda para a direita): altura 0,5 | 0,7 | 0,9 mm
+  O ponto atual do site (1,5 x 0,7 mm) é a amostra da 2ª linha, 2ª coluna.
+  A distância entre pontos (2,5 mm) e entre celas (6 mm) é a mesma em todas.
 """
 import ast
 import sys
@@ -29,6 +33,9 @@ DX = DY = 2.5
 PASSO_CELA = 6.0
 ENTRE_LINHAS = 10.0
 ESPACO = PASSO_CELA        # um espaço em branco tem a largura de uma cela
+
+DIAMETROS = [1.2, 1.5, 1.8, 2.0]   # linhas da placa de tamanhos
+ALTURAS = [0.5, 0.7, 0.9]          # colunas da placa de tamanhos
 
 
 def padroes_braille():
@@ -74,50 +81,61 @@ def numero(t):
     return "-#" + t[1:] if t.startswith("-") else "#" + t
 
 
-def main(saida):
-    padroes = padroes_braille()
-    ponto = domo(RAIO, ALTURA)
-    linhas = [
-        "   ".join(numero(str(d)) for d in range(0, 5)),
-        "   ".join(numero(str(d)) for d in range(5, 10)),
-        numero("-16") + "   " + numero("2,5"),
-        "v (m/s)",
-    ]
-    # "   " vira um espaço de cela entre os rótulos (cada caractere ' ' = uma cela)
-    malhas = []
-    y = 0.0
-    larguras = []
-    for linha in linhas:
-        celas = list(linha.replace("   ", " "))
-        m, x_fim = texto(celas, 0.0, -y, padroes, ponto)
-        malhas += m
-        larguras.append(x_fim)
-        y += ENTRE_LINHAS
-
-    # Linha 5: celas cheias com três tamanhos de ponto, separadas por duas celas vazias.
-    cheia = [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2]]
-    x = 0.0
-    for raio, altura in [(0.75, 0.6), (0.75, 0.7), (1.0, 0.8)]:
-        malhas += cela(cheia, x, -y, domo(raio, altura), raio)
-        x += PASSO_CELA * 3
-    larguras.append(x)
-
-    # Base e marca de orientação (triângulo em relevo no canto superior esquerdo).
+def placa(malhas, saida):
+    """Põe a base com margem e a marca de orientação embaixo das malhas e exporta."""
+    from shapely.geometry import Polygon
     limites = np.array([m.bounds for m in malhas])
     xmin, ymin = limites[:, 0, 0].min() - MARGEM, limites[:, 0, 1].min() - MARGEM
     xmax, ymax = limites[:, 1, 0].max() + MARGEM, limites[:, 1, 1].max() + MARGEM + 4
     base = trimesh.creation.box(extents=(xmax - xmin, ymax - ymin, BASE))
     base.apply_translation([(xmin + xmax) / 2, (ymin + ymax) / 2, BASE / 2])
-    from shapely.geometry import Polygon
     marca = trimesh.creation.extrude_polygon(
         Polygon([(xmin + 2, ymax - 2), (xmin + 8, ymax - 2), (xmin + 2, ymax - 8)]), 1.0)
     marca.apply_translation([0, 0, BASE])
-
     modelo = trimesh.util.concatenate([base, marca] + malhas)
     modelo.apply_translation([-xmin, -ymin, 0])
     modelo.export(saida)
     print(f"{saida}: {modelo.extents[0]:.0f} x {modelo.extents[1]:.0f} x {modelo.extents[2]:.1f} mm")
 
 
+def montar_texto(padroes):
+    ponto = domo(RAIO, ALTURA)
+    linhas = [
+        " ".join(numero(str(d)) for d in range(0, 5)),
+        " ".join(numero(str(d)) for d in range(5, 10)),
+        numero("-16") + " " + numero("2,5"),
+        "v (m/s)",
+    ]
+    malhas = []
+    for i, linha in enumerate(linhas):  # cada ' ' é uma cela vazia
+        malhas += texto(list(linha), 0.0, -i * ENTRE_LINHAS, padroes, ponto)[0]
+    return malhas
+
+
+def montar_tamanhos(padroes):
+    amostra = list(numero("47")) + [" ", "cheia"]
+    padroes = dict(padroes, cheia=[[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2]])
+    largura_amostra = len(amostra) * PASSO_CELA
+    malhas = []
+    for i, diametro in enumerate(DIAMETROS):
+        for j, altura in enumerate(ALTURAS):
+            raio = diametro / 2
+            ponto = domo(raio, altura)
+            x = j * (largura_amostra + 2 * PASSO_CELA)   # duas celas vazias entre as colunas
+            y = -i * (2 * DY + diametro + 6.0)            # 6 mm livres entre as linhas
+            for c in amostra:
+                if c != " ":
+                    malhas += cela(padroes[c], x, y, ponto, raio)
+                x += PASSO_CELA
+    return malhas
+
+
+def main(modo, saida):
+    padroes = padroes_braille()
+    montar = {"texto": montar_texto, "tamanhos": montar_tamanhos}[modo]
+    placa(montar(padroes), saida)
+
+
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "teste_braille.stl")
+    modo = sys.argv[1] if len(sys.argv) > 1 else "tamanhos"
+    main(modo, sys.argv[2] if len(sys.argv) > 2 else f"teste_braille_{modo}.stl")
