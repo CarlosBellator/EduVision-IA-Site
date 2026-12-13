@@ -262,6 +262,16 @@ gunicorn setup.wsgi:application --bind 0.0.0.0:8000
 
 Este projeto é a interface web do [EduVision-IA](https://github.com/CarlosBellator/EduVision-IA), que contém o backend de processamento. Para mais informações sobre o motor de IA, consulte o repositório principal.
 
+## 📄 Licença
+
+Copyright © 2025–2026 Carlos Eduardo Dias Carneiro e Pedro Miguel Moreira Loures.
+
+O código deste repositório é distribuído sob a [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0). Quem modificar o programa e oferecê-lo como serviço pela rede deve disponibilizar o código-fonte da versão modificada aos usuários.
+
+Os modelos 3D (STL), as imagens de exemplo e a documentação podem ser usados sob a [Creative Commons Atribuição 4.0 Internacional](https://creativecommons.org/licenses/by/4.0/deed.pt-br) (CC BY 4.0).
+
+A geração das malhas usa o pacote [`triangle`](https://pypi.org/project/triangle/), baseado no Triangle de Jonathan Shewchuk, cuja licença não permite uso comercial sem autorização do autor.
+
 ## 👨‍💻 Autor
 
 **Carlos Bellator**
