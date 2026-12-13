@@ -30,7 +30,7 @@ def graficoobj(valores_grafico,graph_name,output_folder=None):
     y_axis_label_text = valores_grafico.get("y_axis_label_text")
 
     # Parâmetros de design (ajuste conforme necessário)
-    altura_base_plataforma = 0.14       # Altura (espessura) da base principal
+    altura_base_plataforma = 0.30       # Espessura da base principal (3 mm; com 1,4 mm a placa empena e enverga)
     margem_base = 0.5                  # Margem ao redor de TODO o conteúdo na base
 
     altura_linha_grafico = 0.3         # Altura (espessura) da linha do gráfico extrudada
