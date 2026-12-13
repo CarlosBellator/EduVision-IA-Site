@@ -69,12 +69,18 @@ def graficoobj(valores_grafico,graph_name,output_folder=None):
     ESCALA_EXPORTACAO = 10
 
     # Deslocamento dos rótulos numéricos Braille em relação aos eixos
-    offset_rotulos_x_braille = -0.3    # Deslocamento vertical da linha de base dos rótulos do eixo X (negativo = abaixo)
-    offset_rotulos_y_braille = -0.3    # Deslocamento horizontal da borda direita dos rótulos do eixo Y (negativo = à esquerda)
+    offset_rotulos_x_braille = -0.5    # Deslocamento vertical da linha de base dos rótulos do eixo X (negativo = abaixo)
+    offset_rotulos_y_braille = -0.5    # Deslocamento horizontal da borda direita dos rótulos do eixo Y (negativo = à esquerda)
+
+    # Espaço livre mínimo entre dois rótulos vizinhos (números ou unidades), para o
+    # tato não ler dois rótulos como um só. Se os números de um eixo não couberem,
+    # o eixo usa menos divisões.
+    folga_rotulos = 0.5                # lado a lado (eixo X e unidades)
+    folga_rotulos_vertical = 0.3       # um acima do outro (eixo Y), como entre linhas de texto Braille
 
     # Deslocamento para os rótulos das unidades dos eixos
     padding_x_axis_unit_label = 0.5    # Espaço após o final da área do gráfico para o rótulo da unidade X
-    padding_y_axis_unit_label = 0.3    # Espaço acima do topo da área do gráfico para o rótulo da unidade Y
+    padding_y_axis_unit_label = 0.5    # Espaço acima do número mais alto do eixo Y para o rótulo da unidade Y
 
 
     # Definição dos padrões Braille (UEB Grade 1 para letras e números, alguns símbolos comuns)
@@ -232,20 +238,6 @@ def graficoobj(valores_grafico,graph_name,output_folder=None):
         fim = np.ceil(maximo / passo - 1e-9) * passo
         return passo, [round(v, 10) for v in np.arange(inicio, fim + passo / 2, passo)]
 
-    passo_x, marcas_x = _marcas(min(0.0, x_dados.min()), max(0.0, x_dados.max()), MAX_DIVISOES_X)
-    passo_y, marcas_y = _marcas(min(0.0, y_dados.min()), max(0.0, y_dados.max()), MAX_DIVISOES_Y)
-    min_x_dados, max_x_dados = marcas_x[0], marcas_x[-1]
-    min_y_dados, max_y_dados = marcas_y[0], marcas_y[-1]
-
-    escala_x = LARGURA_AREA_GRAFICO / (max_x_dados - min_x_dados)
-    escala_y = ALTURA_AREA_GRAFICO / (max_y_dados - min_y_dados)
-
-    def px(v):
-        return margem_base + (v - min_x_dados) * escala_x
-
-    def py(v):
-        return margem_base + (v - min_y_dados) * escala_y
-
     def _formatar(v):
         """Valor do eixo como texto: 320, 2,5, -16 (vírgula decimal, sem zeros sobrando)."""
         texto = f"{v:.6f}".rstrip("0").rstrip(".")
@@ -260,6 +252,35 @@ def graficoobj(valores_grafico,graph_name,output_folder=None):
         if texto.startswith("-"):
             return "-#" + texto[1:]
         return "#" + texto
+
+    def _marcas_que_cabem(minimo, maximo, divisoes_max, tamanho_area, tamanho_rotulo, folga):
+        """Marcas com o maior número de divisões em que os rótulos vizinhos não se encostam."""
+        for divisoes in range(divisoes_max, 0, -1):
+            passo, marcas = _marcas(minimo, maximo, divisoes)
+            distancia = tamanho_area / (marcas[-1] - marcas[0]) * passo
+            tamanhos = [tamanho_rotulo(v) for v in marcas]
+            if all((a + b) / 2 + folga <= distancia + 1e-9 for a, b in zip(tamanhos, tamanhos[1:])):
+                return passo, marcas
+        return passo, marcas
+
+    largura_rotulo = lambda v: _calcular_largura_texto_braille(_texto_braille_numero(_formatar(v)))
+    altura_rotulo = lambda v: ALTURA_CELULA_BRAILLE_COMPLETA
+
+    passo_x, marcas_x = _marcas_que_cabem(min(0.0, x_dados.min()), max(0.0, x_dados.max()),
+                                          MAX_DIVISOES_X, LARGURA_AREA_GRAFICO, largura_rotulo, folga_rotulos)
+    passo_y, marcas_y = _marcas_que_cabem(min(0.0, y_dados.min()), max(0.0, y_dados.max()),
+                                          MAX_DIVISOES_Y, ALTURA_AREA_GRAFICO, altura_rotulo, folga_rotulos_vertical)
+    min_x_dados, max_x_dados = marcas_x[0], marcas_x[-1]
+    min_y_dados, max_y_dados = marcas_y[0], marcas_y[-1]
+
+    escala_x = LARGURA_AREA_GRAFICO / (max_x_dados - min_x_dados)
+    escala_y = ALTURA_AREA_GRAFICO / (max_y_dados - min_y_dados)
+
+    def px(v):
+        return margem_base + (v - min_x_dados) * escala_x
+
+    def py(v):
+        return margem_base + (v - min_y_dados) * escala_y
 
     pontos_transformados_np = np.column_stack((px(x_dados), py(y_dados)))
     # Pontos repetidos seguidos quebram a faixa da linha.
@@ -342,13 +363,16 @@ def graficoobj(valores_grafico,graph_name,output_folder=None):
 
     x_axis_label_text = x_axis_label_text or ""
     y_axis_label_text = y_axis_label_text or ""
-    x_start_x_unit_label = area_util_x_max + padding_x_axis_unit_label
+    # A unidade do X vai à direita da área, sem encostar no último número do eixo.
+    meia_largura_ultimo_x = _calcular_largura_texto_braille(_texto_braille_numero(_formatar(marcas_x[-1]))) / 2
+    x_start_x_unit_label = area_util_x_max + max(padding_x_axis_unit_label, meia_largura_ultimo_x + folga_rotulos)
     malhas_elementos_sobre_base.extend(
         gerar_malhas_braille_para_texto(x_axis_label_text, (x_start_x_unit_label, y_eixo_x - ALTURA_CELULA_BRAILLE_COMPLETA / 2), z_superficie_base))
 
     largura_y_unit_label = _calcular_largura_texto_braille(y_axis_label_text)
-    y_start_y_unit_label = area_util_y_max + padding_y_axis_unit_label
-    x_start_y_unit_label = max(x_right_edge_rotulos_y - largura_y_unit_label, area_util_x_min - largura_y_unit_label / 2)
+    # A unidade do Y vai acima do número mais alto do eixo, alinhada pela direita com os números.
+    y_start_y_unit_label = area_util_y_max + ALTURA_CELULA_BRAILLE_COMPLETA / 2 + padding_y_axis_unit_label
+    x_start_y_unit_label = x_right_edge_rotulos_y - largura_y_unit_label
     malhas_elementos_sobre_base.extend(
         gerar_malhas_braille_para_texto(y_axis_label_text, (x_start_y_unit_label, y_start_y_unit_label), z_superficie_base))
 
