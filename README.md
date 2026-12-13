@@ -274,5 +274,5 @@ Este projeto é a interface web do [EduVision-IA](https://github.com/CarlosBella
 <div align="center">
   <p><strong>EduVision IA - Tornando gráficos acessíveis através da tecnologia</strong></p>
   <p>Desenvolvido como Trabalho de Conclusão de Curso (TCC)</p>
-  <p>🌐 Versão Web | 🤖 Powered by AI</p>
+  <p>🌐 Versão Web</p>
 </div>
