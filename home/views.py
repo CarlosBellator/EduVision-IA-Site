@@ -5,19 +5,27 @@ from django.shortcuts import redirect, render
 from django.http import JsonResponse, FileResponse, Http404, HttpResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
-from django.core.files import File
 from django.core.files.base import ContentFile
 import json
 import os
 import shutil
 import mimetypes
 import base64
+import binascii
+import io
+import logging
+import math
 import urllib.parse
+
+from django.utils.text import slugify
+from PIL import Image, UnidentifiedImageError
 
 from contas.models import userProfile
 from home.EduVision_IA.api_cliente import ErroDaAPI, detectar_graficos, ler_grafico, recorte_valido
 from home.EduVision_IA.graph_creator import graficoobj
 from home.models import grafico, valores_grafico
+
+logger = logging.getLogger(__name__)
 
 
 def robots_txt(request):
@@ -237,53 +245,96 @@ def process_graph_request(request):
             'error': f'Erro interno do servidor: {str(e)}'
         }, status=500)
 
+# Limites do gerador de STL: mais pontos ou valores enormes não fazem sentido num
+# gráfico de questão e só servem para travar a função.
+MAX_PONTOS = 200
+MAX_IMAGEM = 10 * 1024 * 1024  # 10 MB, o mesmo limite do upload
+FORMATOS_IMAGEM = {'PNG': 'png', 'JPEG': 'jpg', 'WEBP': 'webp', 'GIF': 'gif'}
+
+
+class EntradaInvalida(ValueError):
+    pass
+
+
+def _numeros(valores, nome):
+    """Lista de números finitos (sem NaN nem infinito)."""
+    if not isinstance(valores, list) or not valores:
+        raise EntradaInvalida(f'Valores de {nome} são obrigatórios')
+    try:
+        numeros = [float(v) for v in valores]
+    except (TypeError, ValueError):
+        raise EntradaInvalida(f'Valores de {nome} inválidos: use só números')
+    if not all(math.isfinite(v) for v in numeros):
+        raise EntradaInvalida(f'Valores de {nome} inválidos: use só números')
+    return numeros
+
+
+def _imagem_do_data_url(data_url):
+    """Bytes e extensão de uma imagem enviada como data URL base64.
+
+    Só aceita data URL: o campo nunca é tratado como caminho de arquivo. O
+    conteúdo precisa ser uma imagem PNG, JPEG, WebP ou GIF de verdade (conferido
+    pelo Pillow), e a extensão vem do conteúdo, não do que o navegador declarou.
+    """
+    if not isinstance(data_url, str) or not data_url.startswith('data:image/') or ';base64,' not in data_url:
+        raise EntradaInvalida('Imagem do gráfico inválida')
+    _, dados = data_url.split(';base64,', 1)
+    if len(dados) > MAX_IMAGEM * 4 // 3 + 4:
+        raise EntradaInvalida('Imagem do gráfico muito grande')
+    try:
+        conteudo = base64.b64decode(dados, validate=True)
+        with Image.open(io.BytesIO(conteudo)) as img:
+            formato = img.format
+            img.verify()
+    except (binascii.Error, UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
+        raise EntradaInvalida('Imagem do gráfico inválida')
+    if formato not in FORMATOS_IMAGEM:
+        raise EntradaInvalida('Formato de imagem não aceito')
+    return conteudo, FORMATOS_IMAGEM[formato]
+
+
+def _texto(valor, padrao, limite):
+    return (str(valor).strip() if valor is not None else '')[:limite] or padrao
+
+
 @login_required
 @require_http_methods(["POST"])
 def generate_graph(request):
     try:
-        data = json.loads(request.body)
-        graph_values = {
-            'x_data': data.get('x_values'),
-            'y_data': data.get('y_values'),
-            'x_axis_label_text': data.get('x_unit'),
-            'y_axis_label_text': data.get('y_unit')
-        }
-        graph_image_path = data.get('graph_image_base64')
-        print(f'Caminho da imagem recebido: {graph_image_path}')
-        graph_name = data.get('graph_name', 'Gráfico sem nome')
-        graph_description = data.get('graph_description', '')
-        print(f'Valores do gráfico recebidos: {graph_values}')
-        x_values = graph_values.get('x_data')
-        y_values = graph_values.get('y_data')
-        x_axis_label_text = graph_values.get('x_axis_label_text')
-        y_axis_label_text = graph_values.get('y_axis_label_text')
-
-        if not x_values or not y_values:
-            return JsonResponse({
-                'success': False,
-                'error': 'Valores de X e Y são obrigatórios'
-            }, status=400)
-
-        # Converter valores para float
         try:
-            x_values_float = [float(x) for x in x_values]
-            y_values_float = [float(y) for y in y_values]
-        except ValueError as e:
-            return JsonResponse({
-                'success': False,
-                'error': f'Valores inválidos: certifique-se de que todos os valores são números. Erro: {str(e)}'
-            }, status=400)
+            data = json.loads(request.body)
+            if not isinstance(data, dict):
+                raise EntradaInvalida('Requisição inválida')
+            x_values_float = _numeros(data.get('x_values'), 'X')
+            y_values_float = _numeros(data.get('y_values'), 'Y')
+            if len(x_values_float) != len(y_values_float):
+                raise EntradaInvalida('X e Y precisam ter a mesma quantidade de valores')
+            if len(x_values_float) > MAX_PONTOS:
+                raise EntradaInvalida(f'No máximo {MAX_PONTOS} pontos por gráfico')
+            imagem = data.get('graph_image_base64')
+            imagem = _imagem_do_data_url(imagem) if imagem else None
+        except json.JSONDecodeError:
+            return JsonResponse({'success': False, 'error': 'Requisição inválida'}, status=400)
+        except EntradaInvalida as e:
+            return JsonResponse({'success': False, 'error': str(e)}, status=400)
 
-        # Atualizar graph_values com valores convertidos
-        graph_values['x_data'] = x_values_float
-        graph_values['y_data'] = y_values_float
+        graph_name = _texto(data.get('graph_name'), 'Gráfico sem nome', 100)
+        graph_description = _texto(data.get('graph_description'), '', 2000)
+        x_axis_label_text = _texto(data.get('x_unit'), '', 100)
+        y_axis_label_text = _texto(data.get('y_unit'), '', 100)
+        graph_values = {
+            'x_data': x_values_float,
+            'y_data': y_values_float,
+            'x_axis_label_text': x_axis_label_text,
+            'y_axis_label_text': y_axis_label_text,
+        }
 
-        # Gerar o gráfico 3D
-        unique_graph_name = f"{graph_name}_{uuid.uuid4()}"
+        # O nome dos arquivos no Storage não usa o texto do usuário (que pode ter
+        # "/" ou "..")
+        unique_graph_name = f"{slugify(graph_name)[:50] or 'grafico'}_{uuid.uuid4()}"
         # O STL é gerado na memória e enviado direto ao Supabase Storage (sem /tmp).
         stl_bytes = graficoobj(graph_values, unique_graph_name)
-        
-        # Criar a estrutura do gráfico no banco de dados (ainda sem os arquivos)
+
         novo_grafico = grafico(
             user=request.user,
             name=graph_name,
@@ -292,57 +343,34 @@ def generate_graph(request):
             y_axis_label=y_axis_label_text,
         )
 
-        # 1. Salvar e enviar a imagem para o Supabase Storage
-        if graph_image_path and ';base64,' in graph_image_path:
-            # Separa o cabeçalho (data:image/jpeg) da imagem real em si
-            formato, imgstr = graph_image_path.split(';base64,')
-            # Extrai a extensão da imagem
-            extensao = formato.split('/')[-1]
-            final_filename = f"{unique_graph_name}.{extensao}"
-            
-            # Descodifica o texto Base64 de volta para dados binários de imagem
-            imagem_decodificada = base64.b64decode(imgstr)
-            
-            # Utiliza o ContentFile para criar um "ficheiro virtual em memória" 
-            # e guarda diretamente no Django Storages/Supabase
-            novo_grafico.imagem.save(final_filename, ContentFile(imagem_decodificada), save=False)
-            
-        elif graph_image_path and os.path.exists(graph_image_path):
-            # Lógica alternativa caso o frontend algum dia envie o caminho físico do ficheiro
-            file_extension = os.path.splitext(graph_image_path)[1]
-            final_filename = f"{unique_graph_name}{file_extension}"
-            with open(graph_image_path, 'rb') as img_file:
-                novo_grafico.imagem.save(final_filename, File(img_file), save=False)
+        if imagem:
+            conteudo, extensao = imagem
+            novo_grafico.imagem.save(f"{unique_graph_name}.{extensao}", ContentFile(conteudo), save=False)
         else:
             novo_grafico.imagem = 'graficos/default.png'
-            
-        # 2. Enviar o arquivo 3D (.stl) para o Supabase Storage
+
         if stl_bytes:
             novo_grafico.obj3d.save(f"{unique_graph_name}_tatil.stl", ContentFile(stl_bytes), save=False)
         else:
             novo_grafico.obj3d = 'objetos3d/default.obj'
 
-        # Salvar o objeto no banco de dados
         novo_grafico.save()
-        
-        # Criar registros dos valores do gráfico
-        for x_val, y_val in zip(x_values_float, y_values_float):
-            valores_grafico.objects.create(
-                grafico=novo_grafico,
-                x_data=x_val,
-                y_data=y_val
-            )
-        
+        valores_grafico.objects.bulk_create([
+            valores_grafico(grafico=novo_grafico, x_data=x_val, y_data=y_val)
+            for x_val, y_val in zip(x_values_float, y_values_float)
+        ])
+
         return JsonResponse({
             'success': True,
             'message': 'Gráfico gerado com sucesso',
             'graph_id': novo_grafico.id
         })
-    
-    except Exception as e:
+
+    except Exception:
+        logger.exception('Erro ao gerar o gráfico')
         return JsonResponse({
             'success': False,
-            'error': f'Erro interno do servidor: {str(e)}'
+            'error': 'Erro interno do servidor ao gerar o gráfico'
         }, status=500)
 
 @login_required
