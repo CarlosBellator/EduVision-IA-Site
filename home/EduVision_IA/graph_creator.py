@@ -7,11 +7,25 @@ import trimesh.transformations as tf # Manipulação de objetos 3D
 
 
 
-def graficoobj(valores_grafico,graph_name,output_folder=None):
+# Maior placa que o site gera, em mm. As mesas mais comuns têm 220 x 220 mm
+# (Creality Ender-3 e K1C, Elegoo Neptune 4); a Prusa MK4 tem 250 x 210 mm e as
+# Bambu Lab A1 e P1S, 256 x 256 mm. Com 200 mm sobra folga para a saia e o brim.
+# A Bambu Lab A1 mini (180 x 180 mm) não cabe: para ela, use 170.
+LIMITE_PLACA_MM = (200.0, 200.0)
+# Menor área do gráfico aceita ao encolher para caber na mesa (cm).
+AREA_MINIMA = (6.0, 4.0)
+
+
+def graficoobj(valores_grafico, graph_name, output_folder=None, limite_mm=LIMITE_PLACA_MM,
+               _area=(12.0, 8.0), _unidade_x_abaixo=False):
     """Gera o STL do gráfico tátil.
 
     Sem output_folder, devolve o STL em bytes (para enviar direto ao Supabase Storage).
     Com output_folder, salva o arquivo nessa pasta e devolve o caminho.
+
+    Se a placa passar de limite_mm (largura, altura), ela é gerada de novo: primeiro
+    com a unidade do eixo X embaixo dos números (em vez de à direita da área) e, se
+    ainda não couber, com a área do gráfico menor. O Braille não muda de tamanho.
     """
     # ------------------------
     # CONFIGURAÇÕES GLOBAIS E DO GRÁFICO
@@ -43,8 +57,7 @@ def graficoobj(valores_grafico,graph_name,output_folder=None):
 
     # Tamanho da área do gráfico na placa (mesma unidade das outras medidas).
     # Qualquer gráfico, com valores grandes ou pequenos, é ajustado a esta área.
-    LARGURA_AREA_GRAFICO = 12.0
-    ALTURA_AREA_GRAFICO = 8.0
+    LARGURA_AREA_GRAFICO, ALTURA_AREA_GRAFICO = _area  # padrão 12 x 8 cm
     MAX_DIVISOES_X = 8                 # Máximo de divisões da grade em cada eixo
     MAX_DIVISOES_Y = 8
 
@@ -365,11 +378,19 @@ def graficoobj(valores_grafico,graph_name,output_folder=None):
 
     x_axis_label_text = x_axis_label_text or ""
     y_axis_label_text = y_axis_label_text or ""
-    # A unidade do X vai à direita da área, sem encostar no último número do eixo.
-    meia_largura_ultimo_x = _calcular_largura_texto_braille(_texto_braille_numero(_formatar(marcas_x[-1]))) / 2
-    x_start_x_unit_label = area_util_x_max + max(padding_x_axis_unit_label, meia_largura_ultimo_x + folga_rotulos)
+    if _unidade_x_abaixo:
+        # Placa larga demais para a mesa: a unidade do X vai embaixo dos números do
+        # eixo, alinhada pela direita com o fim da área.
+        largura_x_unit_label = _calcular_largura_texto_braille(x_axis_label_text)
+        posicao_x_unit_label = (area_util_x_max - largura_x_unit_label,
+                                y_baseline_rotulos_x - ALTURA_CELULA_BRAILLE_COMPLETA - folga_rotulos_vertical)
+    else:
+        # A unidade do X vai à direita da área, sem encostar no último número do eixo.
+        meia_largura_ultimo_x = _calcular_largura_texto_braille(_texto_braille_numero(_formatar(marcas_x[-1]))) / 2
+        x_start_x_unit_label = area_util_x_max + max(padding_x_axis_unit_label, meia_largura_ultimo_x + folga_rotulos)
+        posicao_x_unit_label = (x_start_x_unit_label, y_eixo_x - ALTURA_CELULA_BRAILLE_COMPLETA / 2)
     malhas_elementos_sobre_base.extend(
-        gerar_malhas_braille_para_texto(x_axis_label_text, (x_start_x_unit_label, y_eixo_x - ALTURA_CELULA_BRAILLE_COMPLETA / 2), z_superficie_base))
+        gerar_malhas_braille_para_texto(x_axis_label_text, posicao_x_unit_label, z_superficie_base))
 
     largura_y_unit_label = _calcular_largura_texto_braille(y_axis_label_text)
     # A unidade do Y vai acima do número mais alto do eixo, alinhada pela direita com os números.
@@ -421,6 +442,17 @@ def graficoobj(valores_grafico,graph_name,output_folder=None):
     if malhas_finais:
         modelo_final_combinado = trimesh.util.concatenate(malhas_finais)
         modelo_final_combinado.apply_scale(ESCALA_EXPORTACAO)  # cm -> mm
+        if limite_mm:
+            # Quanto a placa passa da mesa, em cm (a mesma unidade da área do gráfico).
+            sobra = [(e - lim) / ESCALA_EXPORTACAO for e, lim in zip(modelo_final_combinado.extents[:2], limite_mm)]
+            if sobra[0] > 0 and not _unidade_x_abaixo:
+                return graficoobj(valores_grafico, graph_name, output_folder, limite_mm, _area, True)
+            nova = tuple(max(minimo, a - s_ - 0.01) if s_ > 0 else a for a, s_, minimo in zip(_area, sobra, AREA_MINIMA))
+            if any(s_ > 0 for s_ in sobra) and nova != tuple(_area):
+                return graficoobj(valores_grafico, graph_name, output_folder, limite_mm, nova, _unidade_x_abaixo)
+            if any(s_ > 0 for s_ in sobra):
+                print(f"Atenção: a placa ({modelo_final_combinado.extents[0]:.0f} x "
+                      f"{modelo_final_combinado.extents[1]:.0f} mm) passa de {limite_mm[0]:.0f} x {limite_mm[1]:.0f} mm.")
         if not modelo_final_combinado.is_watertight:
             print("Atenção: O modelo combinado pode não ser 'watertight'. Tentando corrigir...")
             trimesh.repair.fill_holes(modelo_final_combinado)
