@@ -27,10 +27,11 @@ A API fica no Space privado do Hugging Face `CarlosBellator/eduvision-ia-api`. O
 
 ## Modelo 3D
 
-`graficoobj()` ajusta qualquer gráfico a uma área fixa da placa (12 × 8 unidades):
+`graficoobj()` ajusta qualquer gráfico a uma área fixa de 120 × 80 mm (a placa inteira fica com cerca de 190 × 110 mm). O modelo é desenhado em cm e escalado ×10 na exportação, porque os fatiadores leem o STL em mm.
 
 - a origem sempre aparece, e o eixo X fica em y = 0;
 - grade e números em valores redondos (passos de 1, 2, 2,5 ou 5 × 10ⁿ, até 8 divisões);
-- números em Braille com o valor real e vírgula decimal.
+- números em Braille com o valor real e vírgula decimal, precedidos do sinal de número ⠼; no negativo, o sinal de menos vem antes (−16 = ⠤⠼⠁⠋);
+- pontos Braille em domo, com 1,5 mm de base e 0,7 mm de altura, 2,5 mm entre pontos e 6 mm entre celas.
 
 Sem `output_folder`, a função devolve o STL em bytes. Com `output_folder`, salva o arquivo e devolve o caminho.
